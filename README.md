@@ -34,6 +34,8 @@ At some point of the development, I just remember that we can use conversation h
 
 The best improvement for this problem comes from Planning node improvement. I emphasize the need of extracting meaningful entities from user query on Planning agent prompt and include hybrid search in Fetcher node. These 2 improvements changed the response quality since the first time. I think entity-based search helps limiting the scope a lot.
 
+The system is served through a FastAPI app with a bundled static chat UI. It exposes a blocking `POST /rag/chat` endpoint and a streaming `POST /rag/chat/stream` (SSE) that reports phase progress and forwards Thinker output deltas before the final answer. To keep latency down, the Thinker adds a Redis response cache, routes short high-confidence questions to a lighter model, and skips the LLM entirely when retrieval is too weak. See [docs/rag.md](docs/rag.md) for the details.
+
 You can check a detailed implementation documentation through [docs](docs/) folder. 
 
 ## 🚀 Tech Stack
