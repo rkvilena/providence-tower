@@ -12,14 +12,10 @@ from core.embedding.schema import ChunkDocument
 __all__ = [
     "ChunkDocument",
     "EmbeddingService",
-    "RedisSearchResult",
-    "RedisVectorStore",
 ]
 
 _LAZY_IMPORTS = {
     "EmbeddingService": ("core.embedding.embedding_service", "EmbeddingService"),
-    "RedisSearchResult": ("core.embedding.redis_store", "RedisSearchResult"),
-    "RedisVectorStore": ("core.embedding.redis_store", "RedisVectorStore"),
 }
 
 
