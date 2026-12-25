@@ -35,6 +35,8 @@ class MarkdownChunker:
     - atomic table handling with header duplication.
     """
 
+    chunker_name = "markdown"
+
     def __init__(
         self,
         *,
@@ -97,6 +99,12 @@ class MarkdownChunker:
                         "output_file": str(output_path),
                         "chunk_count": len(chunks),
                         "status": "ok",
+                        "chunker": self.chunker_name,
+                        "params": {
+                            "min_chars": self.min_chars,
+                            "max_chars": self.max_chars,
+                            "overlap_ratio": self.overlap_ratio,
+                        },
                     }
                 )
             except Exception as exc:
@@ -108,6 +116,12 @@ class MarkdownChunker:
                         "chunk_count": 0,
                         "status": "error",
                         "error": str(exc),
+                        "chunker": self.chunker_name,
+                        "params": {
+                            "min_chars": self.min_chars,
+                            "max_chars": self.max_chars,
+                            "overlap_ratio": self.overlap_ratio,
+                        },
                     }
                 )
 

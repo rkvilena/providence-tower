@@ -10,3 +10,4 @@
 torch==2.2.2
 sentence-transformers<3.0.0
 transformers<4.40.0
+langchain-text-splitters>=0.3

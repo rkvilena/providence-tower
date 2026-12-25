@@ -13,6 +13,9 @@ if str(root_path) not in sys.path:
     sys.path.append(str(root_path))
 
 from core.chunking.markdown_chunker import MarkdownChunker
+from core.chunking.rcts_chunker import RCTSChunker
+
+_CHUNKER_CLASSES = {"markdown": MarkdownChunker, "rcts": RCTSChunker}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,6 +45,12 @@ def build_parser() -> argparse.ArgumentParser:
     all_parser.add_argument(
         "--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"]
     )
+    all_parser.add_argument(
+        "--chunker",
+        default="markdown",
+        choices=["markdown", "rcts"],
+        help="Chunking strategy",
+    )
 
     one_parser = subparsers.add_parser("one", help="Chunk one markdown file")
     one_parser.add_argument(
@@ -69,6 +78,12 @@ def build_parser() -> argparse.ArgumentParser:
     one_parser.add_argument(
         "--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"]
     )
+    one_parser.add_argument(
+        "--chunker",
+        default="markdown",
+        choices=["markdown", "rcts"],
+        help="Chunking strategy",
+    )
     return parser
 
 
@@ -80,7 +95,7 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s - %(message)s",
     )
 
-    chunker = MarkdownChunker(
+    chunker = _CHUNKER_CLASSES[args.chunker](
         input_dir=Path(args.input_dir),
         output_dir=Path(args.output_dir),
         min_chars=args.min_chars,
