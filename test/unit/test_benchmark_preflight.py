@@ -158,4 +158,3 @@ def test_runner_preflight_checks_only_selected_rows(tmp_path, monkeypatch):
         pytest.raises(ReachedService),
     ):
         benchmark_runner.main(["--ids", "1", "--run-id", "selection-test"])
-
