@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
@@ -116,6 +117,16 @@ class LocalRedisVectorStore(VectorStoreProtocol):
         return self.search_similar(
             query_vector, top_k=top_k, filter_entities=filter_entities
         )
+
+    def existing_ids(self, ids: Iterable[str]) -> set[str]:
+        id_list = list(ids)
+        if not id_list:
+            return set()
+        pipe = self._client.pipeline(transaction=False)
+        for chunk_id in id_list:
+            pipe.exists(f"{self.key_prefix}{chunk_id}")
+        results = pipe.execute()
+        return {cid for cid, present in zip(id_list, results) if present}
 
     # ---- ingest helper (used by CLI scripts) -----------------------------------
 

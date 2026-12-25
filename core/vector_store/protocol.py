@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -59,4 +60,8 @@ class VectorStoreProtocol(Protocol):
         specialised drivers may override this to combine keyword and
         vector signals.
         """
+        ...
+
+    def existing_ids(self, ids: Iterable[str]) -> set[str]:
+        """Return the subset of the given chunk IDs present in the store."""
         ...

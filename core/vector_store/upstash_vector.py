@@ -5,6 +5,7 @@ import logging
 
 import numpy as np
 
+from collections.abc import Iterable
 from typing import Any
 from core.embedding.schema import ChunkDocument
 from core.vector_store.search_result import VectorSearchResult
@@ -96,6 +97,27 @@ class UpstashVectorStore(VectorStoreProtocol):
         return self.search_similar(
             query_vector, top_k=top_k, filter_entities=filter_entities
         )
+
+    def existing_ids(self, ids: Iterable[str]) -> set[str]:
+        id_list = list(ids)
+        if not id_list:
+            return set()
+        resp = self._client.post(
+            "/fetch/",
+            json={
+                "ids": id_list,
+                "includeMetadata": False,
+                "includeVectors": False,
+            },
+            timeout=30,
+        )
+        resp.raise_for_status()
+        fetched = resp.json().get("result") or []
+        return {
+            chunk_id
+            for chunk_id, item in zip(id_list, fetched)
+            if item is not None
+        }
 
     # ---- ingest helper --------------------------------------------------------
 
