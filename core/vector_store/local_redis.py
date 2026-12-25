@@ -47,6 +47,12 @@ class LocalRedisVectorStore(VectorStoreProtocol):
         if vector_dim < 1:
             raise ValueError("vector_dim must be >= 1")
         if self._index_exists():
+            stored_dim = self._stored_vector_dim()
+            if stored_dim != vector_dim:
+                raise RuntimeError(
+                    f"Index '{self.index_name}' has embedding dim {stored_dim}, "
+                    f"but {vector_dim} was requested"
+                )
             return
 
         fields = [
@@ -213,6 +219,42 @@ class LocalRedisVectorStore(VectorStoreProtocol):
             return True
         except redis.ResponseError:
             return False
+
+    def _stored_vector_dim(self) -> int:
+        info = self._client.ft(self.index_name).info()
+        attributes = info.get("attributes") if isinstance(info, dict) else None
+        if not isinstance(attributes, list):
+            raise RuntimeError(
+                f"Index '{self.index_name}' info has no attributes; cannot "
+                "verify embedding dimension"
+            )
+        for attribute in attributes:
+            field = self._flat_attribute_to_dict(attribute)
+            if field.get("identifier") != "embedding":
+                continue
+            if str(field.get("type", "")).upper() != "VECTOR":
+                continue
+            dim = field.get("dim")
+            try:
+                return int(dim)
+            except (TypeError, ValueError):
+                raise RuntimeError(
+                    f"Index '{self.index_name}' embedding dim is unreadable: {dim!r}"
+                ) from None
+        raise RuntimeError(
+            f"Index '{self.index_name}' has no readable embedding attribute"
+        )
+
+    @staticmethod
+    def _flat_attribute_to_dict(attribute: Any) -> dict[str, Any]:
+        if isinstance(attribute, dict):
+            return attribute
+        if isinstance(attribute, list):
+            return {
+                str(attribute[idx]): attribute[idx + 1]
+                for idx in range(0, len(attribute) - 1, 2)
+            }
+        return {}
 
     def _build_filter_query(self, entities: list[str] | None) -> str:
         if not entities:

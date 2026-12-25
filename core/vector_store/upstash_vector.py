@@ -43,13 +43,20 @@ class UpstashVectorStore(VectorStoreProtocol):
     # ---- VectorStoreProtocol --------------------------------------------------
 
     def ensure_index(self, vector_dim: int) -> None:
-        """Upstash Vector index is auto-created on first upsert.
-
-        We issue a lightweight info request to confirm the endpoint is
-        reachable.  Index creation is deferred to the first upsert.
-        """
+        """Verify the Upstash index dimension (created on first upsert)."""
         resp = self._client.get("/info", timeout=10)
         if resp.status_code == 200:
+            stored_dim = self._read_index_dimension(resp.json())
+            if stored_dim is None:
+                raise RuntimeError(
+                    f"Upstash index '{self.index_name}' info has no readable "
+                    "dimension; cannot verify embedding dimension"
+                )
+            if stored_dim != vector_dim:
+                raise RuntimeError(
+                    f"Upstash index '{self.index_name}' has embedding dim "
+                    f"{stored_dim}, requested {vector_dim}"
+                )
             LOGGER.info(
                 "Upstash index '%s' reachable (dim=%s)", self.index_name, vector_dim
             )
@@ -224,6 +231,18 @@ class UpstashVectorStore(VectorStoreProtocol):
             if isinstance(result, int):
                 return result
         return fallback
+
+    @staticmethod
+    def _read_index_dimension(data: Any) -> int | None:
+        if not isinstance(data, dict):
+            return None
+        result = data.get("result", data)
+        if not isinstance(result, dict):
+            return None
+        value = result.get("dimension")
+        if isinstance(value, bool) or not isinstance(value, int):
+            return None
+        return value
 
     def _build_upstash_filter(self, entities: list[str] | None) -> str | None:
         """Build an Upstash SQL-like filter expression from entity tokens.
