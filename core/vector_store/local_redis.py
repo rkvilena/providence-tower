@@ -258,13 +258,23 @@ class LocalRedisVectorStore(VectorStoreProtocol):
     @staticmethod
     def _flat_attribute_to_dict(attribute: Any) -> dict[str, Any]:
         if isinstance(attribute, dict):
-            return attribute
-        if isinstance(attribute, list):
-            return {
-                str(attribute[idx]): attribute[idx + 1]
+            pairs = list(attribute.items())
+        elif isinstance(attribute, list):
+            pairs = [
+                (attribute[idx], attribute[idx + 1])
                 for idx in range(0, len(attribute) - 1, 2)
-            }
-        return {}
+            ]
+        else:
+            return {}
+        # redis-py returns flat byte key/value pairs from ft().info().
+        normalized: dict[str, Any] = {}
+        for key, value in pairs:
+            if isinstance(key, bytes):
+                key = key.decode("utf-8", errors="ignore")
+            if isinstance(value, bytes):
+                value = value.decode("utf-8", errors="ignore")
+            normalized[str(key)] = value
+        return normalized
 
     def _build_filter_query(self, entities: list[str] | None) -> str:
         if not entities:

@@ -12,25 +12,25 @@ from core.vector_store.upstash_vector import UpstashVectorStore
 
 def local_info(dim: int | None) -> dict:
     attributes = [
-        ["identifier", "chunk_id", "attribute", "chunk_id", "type", "TAG"],
+        [b"identifier", b"chunk_id", b"attribute", b"chunk_id", b"type", b"TAG"],
     ]
     if dim is not None:
         attributes.append(
             [
-                "identifier",
-                "embedding",
-                "attribute",
-                "embedding",
-                "type",
-                "VECTOR",
-                "algorithm",
-                "HNSW",
-                "data_type",
-                "FLOAT32",
-                "dim",
+                b"identifier",
+                b"embedding",
+                b"attribute",
+                b"embedding",
+                b"type",
+                b"VECTOR",
+                b"algorithm",
+                b"HNSW",
+                b"data_type",
+                b"FLOAT32",
+                b"dim",
                 dim,
-                "distance_metric",
-                "COSINE",
+                b"distance_metric",
+                b"COSINE",
             ]
         )
     return {"index_name": "rag_chunks_idx", "attributes": attributes}
