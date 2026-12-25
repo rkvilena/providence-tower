@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import subprocess
+import sys
 import time
 import traceback
 
@@ -17,7 +18,9 @@ from core.inference.cloudflare_workers_ai import (
     CLOUDFLARE_EMBEDDING_MODEL_ID,
     CLOUDFLARE_RERANK_MODEL_ID,
 )
+from core.vector_store_factory import create_vector_store
 
+from test.benchmark_preflight import find_missing
 from test.benchmark_report import generate_report
 from test.benchmark_schemas import (
     TEST_DIR,
@@ -197,7 +200,7 @@ def select_rows(
     return rows, {"mode": "all", "ids": [int(r["id"]) for r in rows]}
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Run the golden-dataset RAG benchmark."
     )
@@ -228,7 +231,7 @@ def main() -> None:
         default=None,
         help="Run only the first N dataset questions. Cannot be combined with --ids.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.ids is not None and args.limit is not None:
         parser.error("--ids and --limit are mutually exclusive.")
@@ -255,6 +258,16 @@ def main() -> None:
     dataset_hash = file_sha256(dataset_path)
     all_rows = load_dataset(dataset_path)
     rows, selection = select_rows(all_rows, ids=requested_ids, limit=args.limit)
+
+    missing = find_missing(rows, create_vector_store())
+    if missing:
+        for row in rows:
+            qid = int(row["id"])
+            if qid in missing:
+                print(f"Question #{qid}: {row['question']}")
+                print(f"  Missing expected chunk IDs: {', '.join(missing[qid])}")
+        print("Preflight failed: expected chunk IDs are missing from the vector store.")
+        return 1
 
     print(f"Run ID:            {run_id}")
     print(f"Dataset:           {dataset_path} ({len(all_rows)} questions)")
@@ -328,6 +341,7 @@ def main() -> None:
         run_metadata=run_metadata,
     )
     print(f"Report: {generate_report(output_dir)}")
+    return 0
 
 
 def write_outputs(
@@ -382,4 +396,4 @@ def write_outputs(
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

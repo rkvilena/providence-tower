@@ -113,6 +113,11 @@ The runner's useful options are:
 - `--warmup` sends one discarded query before measuring.
 - `--output-dir <path>` changes where results are written.
 
+Before any question runs, the runner verifies that every expected chunk ID for
+the selected questions exists in the configured vector store. If any expected
+IDs are missing, it prints the affected questions and IDs and exits non-zero
+without starting the RAG service or making model calls.
+
 `--ids` and `--limit` are mutually exclusive. By default, a run writes to
 `test/results/<run_id>/`:
 
