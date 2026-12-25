@@ -180,10 +180,10 @@ python -m core.rag.rag --phase thinker --file fetcher_output.json
 ## Integration Points
 
 ### With Embedding Module:
-- Corpus vectors are produced locally with BGE-small-en-v1.5 and manually seeded into local Redis Stack or Upstash Vector
+- Corpus vectors are produced locally with BGE-small-en-v1.5, exported as JSONL artifacts by `core/embedding/embed.py`, and reconciled into the store by `seed_embeddings.py`
 - Query vectors use Cloudflare Workers AI `@cf/baai/bge-small-en-v1.5`, kept in the same 384-dimensional space
 - The reranker is Cloudflare `@cf/baai/bge-reranker-base`; run `python -m test.manual_bge_compatibility` to recheck dimensional and directional compatibility
-- Leverages RedisVectorStore for semantic search and maintains chunk metadata for filtering
+- Uses the vector-store protocol (local Redis Stack or Upstash) for semantic search and maintains chunk metadata for filtering
 
 ### With History Module:
 - Chat history integration for query condensation
@@ -237,10 +237,10 @@ Model IDs are fixed in `core/inference/cloudflare_workers_ai.py`:
   account; the account also needs Workers AI enabled with its applicable
   usage/billing limits.
 
-Only RAG-time query embedding and reranking are cloud-backed. Corpus embedding
-(`core/embedding/embed.py`, `ptv2_embed.ipynb`) stays local, and seeding to
-local Redis Stack or Upstash remains a manual workflow described in
-[embedding.md](embedding.md).
+Only RAG-time query embedding and reranking are cloud-backed. The corpus path stays
+local: `core/embedding/embed.py` writes artifact parts plus a `manifest.json`, and
+`core/embedding/seed_embeddings.py` reconciles those artifacts into local Redis Stack
+or Upstash. Both are manual steps described in [embedding.md](embedding.md).
 
 ### Manual acceptance
 

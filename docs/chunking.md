@@ -173,6 +173,23 @@ Here's how it looks in markdown document for embedding process
 - **Overlap Support**: Configurable overlap between chunks (default: 10%)
 - **Batch Processing**: Handles single files or entire directories
 
+## Chunkers
+
+`--chunker` selects the splitting strategy (default `markdown`):
+
+- `markdown` — the default recursive splitter (headers → paragraphs → lines) with
+  breadcrumb injection and atomic table handling; no extra dependencies.
+- `rcts` — reuses the same block parsing, breadcrumbs, filtering, sanitization,
+  `chunk_id` scheme and rendering, but splits pieces with langchain's
+  `RecursiveCharacterTextSplitter` (`chunk_size=max_chars`,
+  `chunk_overlap=overlap_chars`). Requires `langchain-text-splitters`; it is imported
+  lazily so the markdown path stays dependency-free.
+
+Both emit the same `chunked_md` format (`## Chunk {chunk_id}` plus the breadcrumb
+prefix). The run manifest records each entry's `chunker` and its `params`
+(`min_chars`, `max_chars`, `overlap_ratio`), which the embedding manifest consumes as
+lineage.
+
 ## Usage Examples
 
 ### CLI Chunking (All Files):
@@ -182,7 +199,8 @@ python -m core.chunking.chunk all \
   --output-dir ./data/chunked_md \
   --min-chars 500 \
   --max-chars 1000 \
-  --overlap-ratio 0.1
+  --overlap-ratio 0.1 \
+  --chunker markdown
 ```
 
 ### CLI Chunking (Single File):
