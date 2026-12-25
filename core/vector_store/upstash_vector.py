@@ -121,9 +121,7 @@ class UpstashVectorStore(VectorStoreProtocol):
         resp.raise_for_status()
         fetched = resp.json().get("result") or []
         return {
-            chunk_id
-            for chunk_id, item in zip(id_list, fetched)
-            if item is not None
+            chunk_id for chunk_id, item in zip(id_list, fetched) if item is not None
         }
 
     def delete_ids(self, ids: Iterable[str]) -> int:

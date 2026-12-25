@@ -58,7 +58,10 @@ def test_embed_query_sends_documented_request():
     session = FakeSession(
         FakeResponse(
             {
-                "result": {"shape": [1, EMBEDDING_DIMENSIONS], "data": [embedding_vector()]},
+                "result": {
+                    "shape": [1, EMBEDDING_DIMENSIONS],
+                    "data": [embedding_vector()],
+                },
                 "success": True,
                 "errors": [],
                 "messages": [],

@@ -41,9 +41,9 @@ def test_rcts_output_keeps_headers_breadcrumb_and_sequential_ids(tmp_path):
     out_dir = tmp_path / "out"
     write_raw(raw_dir)
 
-    output_path, chunks = make_chunker(
-        RCTSChunker, raw_dir, out_dir
-    ).chunk_single_file(Path("9999__RCTS Probe.md"))
+    output_path, chunks = make_chunker(RCTSChunker, raw_dir, out_dir).chunk_single_file(
+        Path("9999__RCTS Probe.md")
+    )
 
     assert chunks, "rcts chunker produced no chunks"
     text = output_path.read_text(encoding="utf-8")
@@ -54,9 +54,10 @@ def test_rcts_output_keeps_headers_breadcrumb_and_sequential_ids(tmp_path):
 
 
 def test_markdown_chunker_name_is_markdown(tmp_path):
-    assert MarkdownChunker(
-        input_dir=tmp_path, output_dir=tmp_path
-    ).chunker_name == "markdown"
+    assert (
+        MarkdownChunker(input_dir=tmp_path, output_dir=tmp_path).chunker_name
+        == "markdown"
+    )
 
 
 def test_chunk_manifest_carries_chunker_and_params(tmp_path):
@@ -66,9 +67,7 @@ def test_chunk_manifest_carries_chunker_and_params(tmp_path):
 
     make_chunker(RCTSChunker, raw_dir, out_dir).chunk_all_files()
 
-    manifest = json.loads(
-        (out_dir / "chunk_manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((out_dir / "chunk_manifest.json").read_text(encoding="utf-8"))
     entry = manifest[0]
     assert entry["chunker"] == "rcts"
     assert entry["params"] == {

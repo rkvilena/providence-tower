@@ -14,9 +14,7 @@ def write_json(path, data) -> None:
 
 
 def write_jsonl(path, rows) -> None:
-    path.write_text(
-        "\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8"
-    )
+    path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
 
 
 def make_summary(run_id: str = "test-run") -> dict:

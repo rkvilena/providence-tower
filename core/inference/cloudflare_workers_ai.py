@@ -118,9 +118,7 @@ class CloudflareWorkersAIClient:
 
         vectors: list[list[float]] = []
         for vector in data:
-            values = _as_float_list(
-                vector, model_id=CLOUDFLARE_EMBEDDING_MODEL_ID
-            )
+            values = _as_float_list(vector, model_id=CLOUDFLARE_EMBEDDING_MODEL_ID)
             if len(values) != EMBEDDING_DIMENSIONS:
                 raise CloudflareAPIError(
                     "Cloudflare Workers AI embedding dimension mismatch: "

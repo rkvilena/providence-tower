@@ -146,9 +146,7 @@ def classify_complexity(
     if len(parts) > 1 and all(len(p.split()) >= 3 for p in parts):
         return QueryComplexity(use_llm=True, reason="multi_part_request")
 
-    has_history = (
-        history_count is not None and history_count > 0
-    ) or bool(history)
+    has_history = (history_count is not None and history_count > 0) or bool(history)
     if has_history:
         if any(marker in text for marker in FOLLOW_UP_MARKERS):
             return QueryComplexity(use_llm=True, reason="follow_up_with_history")

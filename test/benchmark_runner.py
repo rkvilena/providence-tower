@@ -93,8 +93,11 @@ def compute_retrieval_metrics(
     # Ranking metrics use the first occurrence of each retrieved chunk ID.
     ranked_unique = list(dict.fromkeys(retrieved))
     first_relevant_rank = next(
-        (rank for rank, chunk_id in enumerate(ranked_unique, start=1)
-         if chunk_id in exp_set),
+        (
+            rank
+            for rank, chunk_id in enumerate(ranked_unique, start=1)
+            if chunk_id in exp_set
+        ),
         None,
     )
     mrr = 1.0 / first_relevant_rank if first_relevant_rank else 0.0
@@ -286,11 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Reranker:          {'ON' if settings.RERANK_ENABLED else 'OFF'}")
     run_metadata = collect_run_metadata()
     revision = run_metadata.code_revision or "unavailable"
-    dirty = (
-        " (dirty working tree)"
-        if run_metadata.code_dirty is True
-        else ""
-    )
+    dirty = " (dirty working tree)" if run_metadata.code_dirty is True else ""
     print(f"Code revision:     {revision[:12]}{dirty}")
     print()
 
@@ -390,9 +389,7 @@ def write_outputs(
         f"Retrieval precision={ret.mean_precision:.3f}  recall={ret.mean_recall:.3f}  "
         f"hit_rate={ret.hit_rate:.2f}  full_recall={ret.full_recall_rate:.2f}"
     )
-    print(
-        f"Ranking   MRR={ret.mean_mrr:.3f}  Recall@5={ret.mean_recall_at_5:.3f}"
-    )
+    print(f"Ranking   MRR={ret.mean_mrr:.3f}  Recall@5={ret.mean_recall_at_5:.3f}")
 
 
 if __name__ == "__main__":

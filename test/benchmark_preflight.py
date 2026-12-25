@@ -18,16 +18,14 @@ GOLDEN_DATASET = TEST_DIR / "GOLDEN-DATASET.jsonl"
 def find_missing(rows: list[dict], store) -> dict[int, list[str]]:
     """Map question IDs to expected chunk IDs absent from ``store``."""
     expected = {
-        int(row["id"]): parse_expected_chunk_ids(row["context_chunk"])
-        for row in rows
+        int(row["id"]): parse_expected_chunk_ids(row["context_chunk"]) for row in rows
     }
     all_ids = sorted({cid for ids in expected.values() for cid in ids})
     if not all_ids:
         return {}
     present = set(store.existing_ids(all_ids))
     missing = {
-        qid: [cid for cid in ids if cid not in present]
-        for qid, ids in expected.items()
+        qid: [cid for cid in ids if cid not in present] for qid, ids in expected.items()
     }
     return {qid: ids for qid, ids in missing.items() if ids}
 

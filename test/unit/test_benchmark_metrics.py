@@ -24,9 +24,7 @@ def test_mrr_uses_the_first_relevant_rank():
 
 
 def test_recall_at_5_ignores_relevant_results_beyond_the_cutoff():
-    metrics = compute_retrieval_metrics(
-        ["a"], ["x1", "x2", "x3", "x4", "x5", "a"]
-    )
+    metrics = compute_retrieval_metrics(["a"], ["x1", "x2", "x3", "x4", "x5", "a"])
 
     assert metrics.hit is True
     assert metrics.full_recall is True

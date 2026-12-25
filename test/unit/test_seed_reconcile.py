@@ -72,7 +72,11 @@ class FakeStore:
         return set(self.ids)
 
     def stored_hashes(self, ids) -> dict[str, str | None]:
-        return {chunk_id: self.hashes[chunk_id] for chunk_id in ids if chunk_id in self.hashes}
+        return {
+            chunk_id: self.hashes[chunk_id]
+            for chunk_id in ids
+            if chunk_id in self.hashes
+        }
 
     def delete_ids(self, ids) -> int:
         id_list = list(ids)

@@ -272,8 +272,7 @@ def _report_lines(
             lines.append(f"- **Pre-rerank candidate pool:** {pool_text}")
         if quality:
             lines.append(
-                f"- **Answer checks:** "
-                f"{_md(_check_summary(quality, ran=True))}"
+                f"- **Answer checks:** {_md(_check_summary(quality, ran=True))}"
             )
             for check in quality.get("checks") or []:
                 mark = "x" if check.get("passed") else " "
@@ -316,7 +315,9 @@ def generate_report(run_dir: Path) -> Path:
     if not summary_path.exists():
         raise FileNotFoundError(f"Missing summary.json in run directory: {run_dir}")
     if not raw_path.exists():
-        raise FileNotFoundError(f"Missing raw-results.jsonl in run directory: {run_dir}")
+        raise FileNotFoundError(
+            f"Missing raw-results.jsonl in run directory: {run_dir}"
+        )
 
     with open(summary_path, "r", encoding="utf-8") as f:
         summary = json.load(f)

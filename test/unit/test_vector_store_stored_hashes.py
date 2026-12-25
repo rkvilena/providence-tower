@@ -68,13 +68,19 @@ def test_local_stored_hashes_empty_input_skips_store_call():
 
 def test_local_stored_hashes_batches_at_1000():
     ids = [f"id{i}" for i in range(2500)]
-    client = FakeHashRedis({f"rag:chunk:{chunk_id}": f"h{i}" for i, chunk_id in enumerate(ids)})
+    client = FakeHashRedis(
+        {f"rag:chunk:{chunk_id}": f"h{i}" for i, chunk_id in enumerate(ids)}
+    )
     store = LocalRedisVectorStore(client)
 
     result = store.stored_hashes(ids)
 
     assert len(result) == 2500
-    assert [len(pipeline.commands) for pipeline in client.pipelines] == [2000, 2000, 1000]
+    assert [len(pipeline.commands) for pipeline in client.pipelines] == [
+        2000,
+        2000,
+        1000,
+    ]
 
 
 class FakeResponse:

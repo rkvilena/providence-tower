@@ -234,9 +234,7 @@ class ThinkerNode:
             state.add_trace(f"Thinker streamed JSON invalid: {exc}. Using fallback.")
             return self._fallback_thinker(state)
 
-    def _build_user_payload(
-        self, state: RagState, chunks_payload: list[dict]
-    ) -> dict:
+    def _build_user_payload(self, state: RagState, chunks_payload: list[dict]) -> dict:
         """Build the Thinker payload with the raw message and resolved intent."""
         return {
             "user_message": state.user_query,

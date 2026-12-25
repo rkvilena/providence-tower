@@ -92,7 +92,9 @@ def test_question_16_keeps_each_def_value_with_its_item():
 
     observed = evaluate_answer(make_row(observed_answer), checks)
     reference = evaluate_answer(
-        make_row("The Raval Shield provides 36 DEF, and the Raval Armor provides 48 DEF."),
+        make_row(
+            "The Raval Shield provides 36 DEF, and the Raval Armor provides 48 DEF."
+        ),
         checks,
     )
     swapped = evaluate_answer(make_row(swapped_answer), checks)

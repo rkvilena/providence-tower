@@ -23,7 +23,9 @@ def test_json_source_round_trips_into_jsonl_with_same_content_and_order():
     assert len(records) == 20
     assert generated == records
     assert [record["id"] for record in records] == list(range(1, 21))
-    assert [record["id"] for record in generated] == [record["id"] for record in records]
+    assert [record["id"] for record in generated] == [
+        record["id"] for record in records
+    ]
 
 
 def test_generated_output_is_deterministic(tmp_path):
