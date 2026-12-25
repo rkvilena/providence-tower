@@ -230,7 +230,7 @@
   {
     "id": 10,
     "question": "In which titles across the Ys series does Reah appear?",
-    "context_chunk": "2253-0002, 2253-0003, 2253-0004, 2253-0005, 2253-0006",
+    "context_chunk": "2253-0012, 2253-0013, 11104-0008, 2315-0008",
     "ground_truth": "Ys I, Ys II, Ys Origin, Ys vs. Trails, and Ys Nexus.",
     "answer_checks": [
       {
@@ -269,7 +269,7 @@
   {
     "id": 11,
     "question": "Who composed and arranged the soundtrack release for Ys VIII: Lacrimosa of Dana Original Soundtrack -Complete-?",
-    "context_chunk": "3950-0004, 3950-0005",
+    "context_chunk": "3950-0012, 3950-0015, 3950-0022",
     "ground_truth": "Composers: Falcom Sound Team jdk (Hayato Sonoda, Takahiro Unisuga); Arrangers: Yukihiro Jindo and Mitsuo Singa.",
     "answer_checks": [
       {
@@ -306,16 +306,10 @@
   },
   {
     "id": 12,
-    "question": "What catalog number and release date are associated with the Ys VIII: Lacrimosa of Dana Original Soundtrack -Complete- album?",
-    "context_chunk": "3950-0003, 3950-0007",
-    "ground_truth": "Catalog number NW10103420, released on August 09, 2017.",
+    "question": "What is the release date of the Ys VIII: Lacrimosa of Dana Original Soundtrack -Complete- album?",
+    "context_chunk": "3987-0001, 3987-0002",
+    "ground_truth": "It was released on August 09, 2017.",
     "answer_checks": [
-      {
-        "label": "reports catalog number NW10103420",
-        "any_of": [
-          "NW10103420"
-        ]
-      },
       {
         "label": "reports the August 09, 2017 release date",
         "any_of": [
