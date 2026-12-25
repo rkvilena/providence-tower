@@ -169,6 +169,16 @@ class LocalRedisVectorStore(VectorStoreProtocol):
                 hashes[chunk_id] = raw
         return hashes
 
+    def list_ids(self) -> set[str]:
+        prefix = self.key_prefix
+        ids: set[str] = set()
+        for key in self._client.scan_iter(match=f"{prefix}*"):
+            if isinstance(key, bytes):
+                key = key.decode("utf-8", errors="ignore")
+            if key.startswith(prefix):
+                ids.add(key[len(prefix) :])
+        return ids
+
     # ---- ingest helper (used by CLI scripts) -----------------------------------
 
     def upsert_documents(

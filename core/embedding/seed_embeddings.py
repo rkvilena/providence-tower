@@ -1,22 +1,25 @@
 from __future__ import annotations
 
 """
-Algorithm (Seeding Colab-exported embeddings into Redis):
-1) Read export_dir/manifest.json to determine vector_dim and the ordered list of part_*.jsonl files.
-2) Choose Redis index parameters (index_name, key_prefix, distance_metric) from:
-   - CLI overrides (highest priority), then
-   - manifest fields if present, otherwise defaults used in the codebase.
-3) Connect to Redis through the project's RedisVectorStore.
-4) Ensure the vector index exists with the expected vector_dim.
-5) For each part file:
-   - Stream rows (one JSON per line).
-   - Validate the embedding is a list of length vector_dim.
-   - Write each row into Redis HASH at key "{key_prefix}{chunk_id}" with metadata + embedding bytes.
-   - Flush writes in batches for memory/latency stability.
+Seed the vector store from embedding artifacts with content-hash reconcile.
+
+The pipeline is artifact-first: `embed.py` writes JSONL parts plus a
+`manifest.json`; this module is the only writer into the vector store.
+
+Algorithm:
+1) Read `export_dir/manifest.json` and the listed `part_*.jsonl` files.
+2) Completeness gate BEFORE any store contact: the manifest must parse, carry
+   a valid `vector_dim`, list existing part files whose row counts match the
+   manifest and sum to `written_rows` — otherwise raise `ValueError`.
+3) Resolve the index/key scope, build the store, and verify the store index
+   dimension (`ensure_index`) — a mismatch raises loudly.
+4) Reconcile: delete store ids that are absent from the artifact set (only on a
+   verified-complete set — never under `--resume-from`), then upsert rows that
+   are new or whose stored `content_hash` differs from the artifact hash.
 
 How to run:
 python core/embedding/seed_embeddings.py
-python core/embedding/seed_embeddings.py --export-dir e:\\MyProject\\providencetower-v2\\embed_chunk --index-name rag_chunks_idx --key-prefix rag:chunk: --distance-metric COSINE
+python core/embedding/seed_embeddings.py --export-dir embed_chunk --index-name rag_chunks_idx --key-prefix rag:chunk:
 python core/embedding/seed_embeddings.py --resume-from 41
 """
 
@@ -24,6 +27,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 # Allow direct script execution: `python core/embedding/seed_embeddings.py`
 if __package__ is None or __package__ == "":
@@ -33,22 +37,32 @@ if __package__ is None or __package__ == "":
 
 import numpy as np
 
+from core.embedding.lineage import content_hash
 from core.embedding.schema import ChunkDocument
 from core.vector_store_factory import create_vector_store
+
+_READ_BATCH_SIZE = 1000
 
 
 def seed(
     export_dir: Path,
     *,
     index_name: str | None = None,
+    key_prefix: str = "rag:chunk:",
     write_batch_size: int = 1000,
     resume_from: int | None = None,
-) -> None:
+) -> dict[str, Any]:
+    export_dir = Path(export_dir)
     manifest_path = export_dir / "manifest.json"
     if not manifest_path.exists():
-        raise FileNotFoundError(f"manifest.json not found in {export_dir}")
+        raise ValueError(f"manifest.json not found in {export_dir}")
 
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"manifest.json is not valid JSON: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise ValueError("manifest.json must contain a JSON object")
 
     resolved_index_name = str(
         index_name or manifest.get("index_name") or "rag_chunks_idx"
@@ -61,12 +75,8 @@ def seed(
     if not isinstance(parts, list) or not parts:
         raise ValueError("No parts found in manifest")
 
-    store = create_vector_store(index_name=resolved_index_name)
-
-    store.ensure_index(vector_dim)
-
-    total_skipped = 0
-    total_written = 0
+    # ---- completeness gate (no store contact before this passes) --------------
+    artifact_rows: list[tuple[Any, str, dict[str, Any], str]] = []
     for part in parts:
         part_number = part.get("part")
         part_file_name = part.get("file") or part.get("metadata_file")
@@ -75,93 +85,133 @@ def seed(
 
         part_path = export_dir / str(part_file_name)
         if not part_path.exists():
-            raise FileNotFoundError(f"Part file not found: {part_path}")
+            raise ValueError(f"Part file not found: {part_path}")
 
-        # --resume-from: skip parts whose part number is less than resume_from
-        if (
-            resume_from is not None
-            and part_number is not None
-            and part_number < resume_from
-        ):
-            part_rows = part.get("rows", 0) or 0
-            if part_rows == 0:
-                # Count rows manually if manifest doesn't have row count
-                with part_path.open("r", encoding="utf-8") as f:
-                    part_rows = sum(1 for line in f if line.strip())
-            total_skipped += part_rows
-            print(
-                f"Skipped {part_file_name}: {part_rows} rows (cumulative skipped={total_skipped})"
+        part_rows = _read_part_rows(part_path)
+        manifest_rows = int(part.get("rows") or 0)
+        if len(part_rows) != manifest_rows:
+            raise ValueError(
+                f"Part {part_file_name}: read {len(part_rows)} rows, "
+                f"manifest lists {manifest_rows}"
             )
-            continue
+        for row in part_rows:
+            chunk_id = str(row["chunk_id"])
+            artifact_rows.append((part_number, chunk_id, row, _row_hash(row)))
 
-        # Build items: convert raw JSONL rows into Upsertable format.
-        # LocalRedisVectorStore uses flat HASH pipeline.
-        # UpstashVectorStore uses nested metadata via its own upsert.
-        # We use the store's upsert_documents but first convert rows to ChunkDocuments.
-
-        rows_in_part = 0
-        batch_docs: list[ChunkDocument] = []
-        batch_vecs: list[np.ndarray] = []
-        with part_path.open("r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                row = json.loads(line)
-
-                embedding = row.get("embedding")
-                if not isinstance(embedding, list):
-                    raise ValueError(f"Row missing embedding list in file {part_path}")
-                if len(embedding) != vector_dim:
-                    raise ValueError(
-                        f"Embedding dim mismatch for chunk_id={row.get('chunk_id')}: got={len(embedding)} expected={vector_dim}"
-                    )
-
-                batch_docs.append(
-                    ChunkDocument(
-                        chunk_id=str(row["chunk_id"]),
-                        page_id=int(row.get("page_id", 0)),
-                        page_title=str(row.get("page_title", "")),
-                        section=str(row.get("section", "")),
-                        subsection=str(row.get("subsection", "")),
-                        source_file=str(row.get("source_file", "")),
-                        text=str(row.get("text", "")),
-                    )
-                )
-                batch_vecs.append(np.asarray(embedding, dtype=np.float32))
-                rows_in_part += 1
-
-                if len(batch_docs) >= write_batch_size:
-                    store.upsert_documents(batch_docs, np.array(batch_vecs))
-                    batch_docs.clear()
-                    batch_vecs.clear()
-
-        if batch_docs:
-            store.upsert_documents(batch_docs, np.array(batch_vecs))
-
-        total_written += rows_in_part
-        print(
-            f"Seeded {part_file_name}: {rows_in_part} rows (cumulative={total_written})"
+    total_rows = len(artifact_rows)
+    expected_rows = int(manifest.get("written_rows") or 0)
+    if total_rows != expected_rows:
+        raise ValueError(
+            f"Artifact total {total_rows} does not match manifest "
+            f"written_rows {expected_rows}"
         )
 
-    print(f"Done. Seeded {total_written} rows into index={resolved_index_name}")
-    if total_skipped > 0:
-        print(f"  (skipped {total_skipped} rows via --resume-from={resume_from})")
+    artifact_ids = {chunk_id for _, chunk_id, _, _ in artifact_rows}
+
+    store = create_vector_store(index_name=resolved_index_name, key_prefix=key_prefix)
+    store.ensure_index(vector_dim)
+
+    store_ids = set(store.list_ids())
+
+    # ---- orphan deletion (full, verified set only) ----------------------------
+    orphans = store_ids - artifact_ids
+    if resume_from is None:
+        deleted = store.delete_ids(orphans) if orphans else 0
+    else:
+        if orphans:
+            print(
+                f"WARNING: --resume-from={resume_from} set; skipping deletion of "
+                f"{len(orphans)} orphan(s)"
+            )
+        deleted = 0
+
+    # ---- upsert new / changed rows --------------------------------------------
+    pending = [
+        (chunk_id, row, row_hash)
+        for part_number, chunk_id, row, row_hash in artifact_rows
+        if resume_from is None or part_number is None or part_number >= resume_from
+    ]
+
+    changed_docs: list[ChunkDocument] = []
+    changed_vectors: list[np.ndarray] = []
+    skipped = 0
+    for start in range(0, len(pending), _READ_BATCH_SIZE):
+        batch = pending[start : start + _READ_BATCH_SIZE]
+        stored = store.stored_hashes([chunk_id for chunk_id, _, _ in batch])
+        for chunk_id, row, row_hash in batch:
+            if chunk_id in store_ids and stored.get(chunk_id) == row_hash:
+                skipped += 1
+                continue
+            changed_docs.append(_row_to_document(row, row_hash))
+            changed_vectors.append(np.asarray(row["embedding"], dtype=np.float32))
+
+    upserted = 0
+    if changed_docs:
+        upserted = store.upsert_documents(
+            changed_docs,
+            np.array(changed_vectors),
+            batch_size=write_batch_size,
+        )
+
+    return {
+        "status": "ok",
+        "index_name": resolved_index_name,
+        "total": total_rows,
+        "upserted": upserted,
+        "skipped": skipped,
+        "deleted": deleted,
+    }
+
+
+def _read_part_rows(part_path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with part_path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if line:
+                rows.append(json.loads(line))
+    return rows
+
+
+def _row_to_document(row: dict[str, Any], row_hash: str | None) -> ChunkDocument:
+    return ChunkDocument(
+        chunk_id=str(row["chunk_id"]),
+        page_id=int(row.get("page_id", 0)),
+        page_title=str(row.get("page_title", "")),
+        section=str(row.get("section", "")),
+        subsection=str(row.get("subsection", "")),
+        source_file=str(row.get("source_file", "")),
+        text=str(row.get("text", "")),
+        content_hash=row_hash,
+    )
+
+
+def _row_hash(row: dict[str, Any]) -> str:
+    declared = row.get("content_hash")
+    if declared:
+        return str(declared)
+    return content_hash(_row_to_document(row, None))
 
 
 def build_parser() -> argparse.ArgumentParser:
+    root_path = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(
-        description="Seed vector store from Colab JSON embedding export"
+        description="Seed vector store from embedding artifacts (content-hash reconcile)"
     )
     parser.add_argument(
         "--export-dir",
-        default="e:\\MyProject\\providencetower-v2\\embed_chunk",
+        default=str(root_path / "embed_chunk"),
         help="Directory containing manifest.json and part_*.jsonl",
     )
     parser.add_argument(
         "--index-name",
         default="rag_chunks_idx",
         help="Override index name (otherwise manifest/default)",
+    )
+    parser.add_argument(
+        "--key-prefix",
+        default="rag:chunk:",
+        help="Key prefix scoping the store ids enumerated for reconcile",
     )
     parser.add_argument(
         "--write-batch-size",
@@ -173,8 +223,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--resume-from",
         type=int,
         default=None,
-        help="Part number to resume from (inclusive). "
-        "All parts with a lower part number are skipped. "
+        help="Part number to resume from (inclusive). All parts with a lower "
+        "part number are skipped and orphan deletion is disabled. "
         "E.g. --resume-from 41 starts at part_00041.jsonl.",
     )
     return parser
@@ -182,12 +232,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    seed(
+    summary = seed(
         export_dir=Path(args.export_dir),
         index_name=args.index_name,
+        key_prefix=args.key_prefix,
         write_batch_size=args.write_batch_size,
         resume_from=args.resume_from,
     )
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":

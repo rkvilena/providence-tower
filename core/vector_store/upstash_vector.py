@@ -163,6 +163,32 @@ class UpstashVectorStore(VectorStoreProtocol):
                 hashes[chunk_id] = None if value is None else str(value)
         return hashes
 
+    def list_ids(self) -> set[str]:
+        ids: set[str] = set()
+        cursor = "0"
+        while True:
+            resp = self._client.post(
+                "/range/",
+                json={
+                    "cursor": cursor,
+                    "limit": 1000,
+                    "includeMetadata": False,
+                    "includeVectors": False,
+                },
+                timeout=30,
+            )
+            resp.raise_for_status()
+            result = resp.json().get("result") or {}
+            for item in result.get("vectors") or []:
+                vector_id = item.get("id")
+                if vector_id is not None:
+                    ids.add(str(vector_id))
+            next_cursor = result.get("nextCursor") or ""
+            if not next_cursor:
+                break
+            cursor = next_cursor
+        return ids
+
     # ---- ingest helper --------------------------------------------------------
 
     def upsert_documents(

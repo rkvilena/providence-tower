@@ -78,3 +78,7 @@ class VectorStoreProtocol(Protocol):
         vector carries no hash.
         """
         ...
+
+    def list_ids(self) -> set[str]:
+        """Enumerate every chunk id stored under this index's key scope."""
+        ...
