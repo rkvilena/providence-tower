@@ -141,6 +141,28 @@ class LocalRedisVectorStore(VectorStoreProtocol):
             deleted += sum(int(result) for result in pipe.execute())
         return deleted
 
+    def stored_hashes(self, ids: Iterable[str]) -> dict[str, str | None]:
+        id_list = list(ids)
+        if not id_list:
+            return {}
+        hashes: dict[str, str | None] = {}
+        for start in range(0, len(id_list), 1000):
+            batch = id_list[start : start + 1000]
+            pipe = self._client.pipeline(transaction=False)
+            for chunk_id in batch:
+                key = f"{self.key_prefix}{chunk_id}"
+                pipe.exists(key)
+                pipe.hget(key, "content_hash")
+            results = pipe.execute()
+            for idx, chunk_id in enumerate(batch):
+                if not results[idx * 2]:
+                    continue
+                raw = results[idx * 2 + 1]
+                if isinstance(raw, bytes):
+                    raw = raw.decode("utf-8", errors="ignore")
+                hashes[chunk_id] = raw
+        return hashes
+
     # ---- ingest helper (used by CLI scripts) -----------------------------------
 
     def upsert_documents(
@@ -169,6 +191,8 @@ class LocalRedisVectorStore(VectorStoreProtocol):
                 "text": doc.text,
                 "embedding": np.asarray(vec, dtype=np.float32).tobytes(),
             }
+            if doc.content_hash is not None:
+                mapping["content_hash"] = doc.content_hash
             pipeline.hset(key, mapping=mapping)
             if idx % batch_size == 0:
                 pipeline.execute()

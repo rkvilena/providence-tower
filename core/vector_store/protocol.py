@@ -69,3 +69,12 @@ class VectorStoreProtocol(Protocol):
     def delete_ids(self, ids: Iterable[str]) -> int:
         """Delete the given chunk IDs and return the number actually removed."""
         ...
+
+    def stored_hashes(self, ids: Iterable[str]) -> dict[str, str | None]:
+        """Read back stored ``content_hash`` values for the given chunk IDs.
+
+        Returns one entry per id present in the store (absent ids are
+        omitted); the value is the stored hash or ``None`` when the stored
+        vector carries no hash.
+        """
+        ...

@@ -16,3 +16,4 @@ class ChunkDocument:
     subsection: str
     source_file: str
     text: str
+    content_hash: str | None = None

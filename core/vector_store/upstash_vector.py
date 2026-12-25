@@ -131,6 +131,31 @@ class UpstashVectorStore(VectorStoreProtocol):
             deleted += self._deleted_count(resp.json(), len(batch))
         return deleted
 
+    def stored_hashes(self, ids: Iterable[str]) -> dict[str, str | None]:
+        id_list = list(ids)
+        if not id_list:
+            return {}
+        hashes: dict[str, str | None] = {}
+        for start in range(0, len(id_list), 1000):
+            batch = id_list[start : start + 1000]
+            resp = self._client.post(
+                "/fetch/",
+                json={
+                    "ids": batch,
+                    "includeMetadata": True,
+                    "includeVectors": False,
+                },
+                timeout=30,
+            )
+            resp.raise_for_status()
+            fetched = resp.json().get("result") or []
+            for chunk_id, item in zip(batch, fetched):
+                if item is None:
+                    continue
+                value = (item.get("metadata") or {}).get("content_hash")
+                hashes[chunk_id] = None if value is None else str(value)
+        return hashes
+
     # ---- ingest helper --------------------------------------------------------
 
     def upsert_documents(
@@ -157,19 +182,22 @@ class UpstashVectorStore(VectorStoreProtocol):
             batch_vecs = vectors[start : start + batch_size]
             items: list[dict[str, Any]] = []
             for doc, vec in zip(batch_docs, batch_vecs):
+                metadata: dict[str, Any] = {
+                    "chunk_id": doc.chunk_id,
+                    "page_id": doc.page_id,
+                    "page_title": doc.page_title,
+                    "section": doc.section or "",
+                    "subsection": doc.subsection or "",
+                    "source_file": doc.source_file,
+                    "text": doc.text,
+                }
+                if doc.content_hash is not None:
+                    metadata["content_hash"] = doc.content_hash
                 items.append(
                     {
                         "id": f"{doc.chunk_id}",
                         "vector": np.asarray(vec, dtype=np.float32).tolist(),
-                        "metadata": {
-                            "chunk_id": doc.chunk_id,
-                            "page_id": doc.page_id,
-                            "page_title": doc.page_title,
-                            "section": doc.section or "",
-                            "subsection": doc.subsection or "",
-                            "source_file": doc.source_file,
-                            "text": doc.text,
-                        },
+                        "metadata": metadata,
                     }
                 )
             resp = self._client.post("/upsert", json=items, timeout=60)
