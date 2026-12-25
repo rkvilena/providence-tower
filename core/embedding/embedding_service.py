@@ -8,6 +8,7 @@ from typing import Iterator
 import numpy as np
 import torch
 
+from core.embedding.lineage import embedded_text
 from core.embedding.schema import ChunkDocument
 from core.env import settings
 from sentence_transformers import SentenceTransformer
@@ -110,11 +111,8 @@ class EmbeddingService:
         if not eligible_documents:
             return np.empty((0, 0), dtype=np.float32)
 
-        # Prepend context (Page/Section/Subsection) to the text for better semantic signal
-        texts_to_embed = [
-            f"[Page: {doc.page_title}][Section: {doc.section}][Subsection: {doc.subsection}] {doc.text}"
-            for doc in eligible_documents
-        ]
+        # Breadcrumb prefix + body, built by the shared lineage helper.
+        texts_to_embed = [embedded_text(doc) for doc in eligible_documents]
 
         vectors = self.model.encode(
             texts_to_embed,
@@ -141,10 +139,7 @@ class EmbeddingService:
 
         for start in range(0, len(eligible_documents), effective_batch_size):
             batch_docs = eligible_documents[start : start + effective_batch_size]
-            texts_to_embed = [
-                f"[Page: {doc.page_title}][Section: {doc.section}][Subsection: {doc.subsection}] {doc.text}"
-                for doc in batch_docs
-            ]
+            texts_to_embed = [embedded_text(doc) for doc in batch_docs]
             batch_vectors = self.model.encode(
                 texts_to_embed,
                 batch_size=self.batch_size,
