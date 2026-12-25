@@ -119,6 +119,18 @@ class UpstashVectorStore(VectorStoreProtocol):
             if item is not None
         }
 
+    def delete_ids(self, ids: Iterable[str]) -> int:
+        id_list = list(ids)
+        if not id_list:
+            return 0
+        deleted = 0
+        for start in range(0, len(id_list), 1000):
+            batch = id_list[start : start + 1000]
+            resp = self._client.post("/delete", json={"ids": batch}, timeout=30)
+            resp.raise_for_status()
+            deleted += self._deleted_count(resp.json(), len(batch))
+        return deleted
+
     # ---- ingest helper --------------------------------------------------------
 
     def upsert_documents(
@@ -174,6 +186,16 @@ class UpstashVectorStore(VectorStoreProtocol):
             "Authorization": f"Bearer {self._token}",
             "Content-Type": "application/json",
         }
+
+    @staticmethod
+    def _deleted_count(data: Any, fallback: int) -> int:
+        if isinstance(data, dict):
+            result = data.get("result", data)
+            if isinstance(result, dict) and isinstance(result.get("deleted"), int):
+                return int(result["deleted"])
+            if isinstance(result, int):
+                return result
+        return fallback
 
     def _build_upstash_filter(self, entities: list[str] | None) -> str | None:
         """Build an Upstash SQL-like filter expression from entity tokens.

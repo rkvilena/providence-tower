@@ -65,3 +65,7 @@ class VectorStoreProtocol(Protocol):
     def existing_ids(self, ids: Iterable[str]) -> set[str]:
         """Return the subset of the given chunk IDs present in the store."""
         ...
+
+    def delete_ids(self, ids: Iterable[str]) -> int:
+        """Delete the given chunk IDs and return the number actually removed."""
+        ...

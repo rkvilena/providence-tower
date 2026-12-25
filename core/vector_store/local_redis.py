@@ -128,6 +128,19 @@ class LocalRedisVectorStore(VectorStoreProtocol):
         results = pipe.execute()
         return {cid for cid, present in zip(id_list, results) if present}
 
+    def delete_ids(self, ids: Iterable[str]) -> int:
+        id_list = list(ids)
+        if not id_list:
+            return 0
+        deleted = 0
+        for start in range(0, len(id_list), 1000):
+            batch = id_list[start : start + 1000]
+            pipe = self._client.pipeline(transaction=False)
+            for chunk_id in batch:
+                pipe.delete(f"{self.key_prefix}{chunk_id}")
+            deleted += sum(int(result) for result in pipe.execute())
+        return deleted
+
     # ---- ingest helper (used by CLI scripts) -----------------------------------
 
     def upsert_documents(
