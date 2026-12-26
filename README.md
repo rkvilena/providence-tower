@@ -123,11 +123,6 @@ uv run python -m core.rag.rag --phase fetcher --file planner_output.json
 uv run python -m core.rag.rag --phase thinker --file fetcher_output.json
 ```
 
-### Content Ingestion
-```bash
-uv run python -m core.ingestion.mediawiki_ingestor
-```
-
 ## 📁 Project Structure
 
 ```
