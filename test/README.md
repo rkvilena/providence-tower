@@ -20,7 +20,7 @@ a complete answer-quality verdict.
 Run from the project root:
 
 ```text
-python -m pytest test/unit -q
+uv run --extra embedding-cpu python -m pytest test/unit -q
 ```
 
 These checks are intended to be quick and deterministic. They use fakes where
@@ -53,13 +53,13 @@ are suitable for deterministic checking.
 Edit only the JSON source, then regenerate the JSONL from the project root:
 
 ```text
-python test/sync_golden_dataset.py
+uv run python test/sync_golden_dataset.py
 ```
 
 To verify the checked-in JSONL matches the source without rewriting it:
 
 ```text
-python test/sync_golden_dataset.py --check
+uv run python test/sync_golden_dataset.py --check
 ```
 
 `--check` exits unsuccessfully when the JSONL is stale or missing, making it
@@ -72,12 +72,12 @@ From the project root, validate the generated dataset, run the benchmark, and
 evaluate its saved answers with one command:
 
 ```text
-python -m test.run_benchmark
+uv run python -m test.run_benchmark
 ```
 
-The workflow runs `python test/sync_golden_dataset.py --check` first. If the
+The workflow runs `uv run python test/sync_golden_dataset.py --check` first. If the
 generated JSONL is stale or missing, it stops without rewriting the file; run
-`python test/sync_golden_dataset.py` explicitly to regenerate it before trying
+`uv run python test/sync_golden_dataset.py` explicitly to regenerate it before trying
 again. Once the check passes, the workflow runs the benchmark and then the
 deterministic answer-check evaluator.
 
@@ -87,8 +87,8 @@ timestamp-based run ID. The workflow forwards the runner options `--ids`,
 exclusive. For example:
 
 ```text
-python -m test.run_benchmark --run-id smoke --ids 1,10,12 --warmup
-python -m test.run_benchmark --limit 5 --output-dir test/results/first-five
+uv run python -m test.run_benchmark --run-id smoke --ids 1,10,12 --warmup
+uv run python -m test.run_benchmark --limit 5 --output-dir test/results/first-five
 ```
 
 The evaluator writes `quality-results.jsonl` and `quality-summary.json`, then
@@ -103,7 +103,7 @@ The existing commands remain available when you want to run a stage separately.
 For example, run the benchmark directly from the project root:
 
 ```text
-python -m test.benchmark_runner --run-id baseline
+uv run python -m test.benchmark_runner --run-id baseline
 ```
 
 The runner's useful options are:
@@ -145,7 +145,7 @@ that every external dependency or corpus state can be reproduced.
 After a benchmark, run the deterministic evaluator:
 
 ```text
-python -m test.benchmark_evaluator --run-dir test/results/baseline
+uv run python -m test.benchmark_evaluator --run-dir test/results/baseline
 ```
 
 It writes `quality-results.jsonl` and `quality-summary.json`, then refreshes
@@ -161,7 +161,7 @@ answers are wrong or right.
 You can also regenerate the Markdown report directly:
 
 ```text
-python -m test.benchmark_report --run-dir test/results/baseline
+uv run python -m test.benchmark_report --run-dir test/results/baseline
 ```
 
 ### How to read `report.md`
@@ -226,7 +226,7 @@ For a surprising result, a practical order is:
 Compare two saved benchmark runs:
 
 ```text
-python -m test.benchmark_compare --baseline test/results/baseline --candidate test/results/candidate
+uv run python -m test.benchmark_compare --baseline test/results/baseline --candidate test/results/candidate
 ```
 
 Add `--per-question` to show per-question latency and recall changes. Inspect
@@ -243,7 +243,7 @@ the local and Cloudflare BGE embedding spaces. It needs local embedding
 dependencies and Cloudflare credentials:
 
 ```text
-python -m test.manual_bge_compatibility
+uv run --extra embedding-cpu python -m test.manual_bge_compatibility
 ```
 
 This checks embedding-space compatibility, not model quality. There is

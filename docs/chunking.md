@@ -27,7 +27,7 @@ chunker = MarkdownChunker(
     output_dir=Path("./chunked_md"),
     min_chars=500,
     max_chars=1000,
-    overlap_ratio=0.1
+    overlap_ratio=0.1,
 )
 ```
 
@@ -42,10 +42,10 @@ page_id, page_title = chunker._extract_page_metadata("123__Adol_Christin.md")
 ```python
 # Parse markdown into semantic blocks with context
 blocks = chunker._parse_content_blocks(
-    content, 
-    page_id=123, 
-    page_title="Adol Christin", 
-    source_file="123__Adol_Christin.md"
+    content,
+    page_id=123,
+    page_title="Adol Christin",
+    source_file="123__Adol_Christin.md",
 )
 # Returns: [ContentBlock(block_type="text", text="Character overview...", context=...)]
 ```
@@ -77,15 +77,17 @@ breadcrumb = chunker._build_breadcrumb(block.context)
 ```python
 # Create final chunk with metadata
 chunk_text = f"{breadcrumb} {sanitized_piece.strip()}"
-chunks.append({
-    "chunk_id": "123-0001",
-    "page_id": 123,
-    "page_title": "Adol Christin",
-    "section": "Character Overview",
-    "subsection": "Appearance",
-    "text": chunk_text,
-    "char_len": len(chunk_text)
-})
+chunks.append(
+    {
+        "chunk_id": "123-0001",
+        "page_id": 123,
+        "page_title": "Adol Christin",
+        "section": "Character Overview",
+        "subsection": "Appearance",
+        "text": chunk_text,
+        "char_len": len(chunk_text),
+    }
+)
 ```
 
 ### 8. Output Generation
@@ -183,7 +185,10 @@ Here's how it looks in markdown document for embedding process
   `chunk_id` scheme and rendering, but splits pieces with langchain's
   `RecursiveCharacterTextSplitter` (`chunk_size=max_chars`,
   `chunk_overlap=overlap_chars`). Requires `langchain-text-splitters`; it is imported
-  lazily so the markdown path stays dependency-free.
+  lazily so the markdown path stays dependency-free. Run `rcts` with an
+  embedding extra because `langchain-text-splitters` lives there, for example
+  `uv run --extra embedding-cpu python -m core.chunking.chunk ... --chunker rcts`.
+  Plain `uv run` re-syncs to the default environment and prunes torch.
 
 Both emit the same `chunked_md` format (`## Chunk {chunk_id}` plus the breadcrumb
 prefix). The run manifest records each entry's `chunker` and its `params`
@@ -194,7 +199,7 @@ lineage.
 
 ### CLI Chunking (All Files):
 ```bash
-python -m core.chunking.chunk all \
+uv run python -m core.chunking.chunk all \
   --input-dir ./data/raw_markdown \
   --output-dir ./data/chunked_md \
   --min-chars 500 \
@@ -205,7 +210,7 @@ python -m core.chunking.chunk all \
 
 ### CLI Chunking (Single File):
 ```bash
-python -m core.chunking.chunk one "123__Adol_Christin.md" \
+uv run python -m core.chunking.chunk one "123__Adol_Christin.md" \
   --input-dir ./data/raw_markdown \
   --output-dir ./data/chunked_md
 ```
@@ -219,13 +224,13 @@ chunker = MarkdownChunker(
     output_dir=Path("./chunked_md"),
     min_chars=500,
     max_chars=1000,
-    overlap_ratio=0.1
+    overlap_ratio=0.1,
 )
 
 # Chunk all files
 summary = chunker.chunk_all_files()
 
-# Chunk single file  
+# Chunk single file
 output_path, chunks = chunker.chunk_single_file("123__Adol_Christin.md")
 ```
 

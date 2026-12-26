@@ -130,7 +130,7 @@ state = RagState(session_id="sess-123", user_query="query", history=[])
 # After planner
 state.planner_state = PlannerState(planned_queries=["query1", "query2"])
 
-# After fetcher  
+# After fetcher
 state.fetcher_state = FetcherState(chunks=[chunk1, chunk2])
 
 # After thinker
@@ -144,7 +144,9 @@ state.thinker_state = ThinkerState(response="final response")
 from core.vector_store_factory import create_vector_store
 
 graph = RagGraph(vector_store=create_vector_store())
-state = RagState(session_id="sess-123", user_query="Tell me about Adol Christin's abilities")
+state = RagState(
+    session_id="sess-123", user_query="Tell me about Adol Christin's abilities"
+)
 result = graph.run(state)
 print(result.thinker_state.response)
 ```
@@ -157,7 +159,7 @@ from core.vector_store_factory import create_vector_store
 planner = PlannerNode()
 planned_state = planner.run(state)
 
-# Run just fetcher  
+# Run just fetcher
 fetcher = FetcherNode(vector_store=create_vector_store())
 retrieved_state = fetcher.run(planned_state)
 
@@ -169,12 +171,12 @@ final_state = thinker.run(retrieved_state)
 ### CLI Usage:
 ```bash
 # Full flow
-python -m core.rag.rag --full-flow --query "Ys series timeline"
+uv run python -m core.rag.rag --full-flow --query "Ys series timeline"
 
 # Individual phases
-python -m core.rag.rag --phase planner --query "Character abilities"
-python -m core.rag.rag --phase fetcher --file planner_output.json
-python -m core.rag.rag --phase thinker --file fetcher_output.json
+uv run python -m core.rag.rag --phase planner --query "Character abilities"
+uv run python -m core.rag.rag --phase fetcher --file planner_output.json
+uv run python -m core.rag.rag --phase thinker --file fetcher_output.json
 ```
 
 ## Integration Points
@@ -182,7 +184,9 @@ python -m core.rag.rag --phase thinker --file fetcher_output.json
 ### With Embedding Module:
 - Corpus vectors are produced locally with BGE-small-en-v1.5, exported as JSONL artifacts by `core/embedding/embed.py`, and reconciled into the store by `seed_embeddings.py`
 - Query vectors use Cloudflare Workers AI `@cf/baai/bge-small-en-v1.5`, kept in the same 384-dimensional space
-- The reranker is Cloudflare `@cf/baai/bge-reranker-base`; run `python -m test.manual_bge_compatibility` to recheck dimensional and directional compatibility
+- The reranker is Cloudflare `@cf/baai/bge-reranker-base`; run
+  `uv run --extra embedding-cpu python -m test.manual_bge_compatibility` to
+  recheck dimensional and directional compatibility
 - Uses the vector-store protocol (local Redis Stack or Upstash) for semantic search and maintains chunk metadata for filtering
 
 ### With History Module:

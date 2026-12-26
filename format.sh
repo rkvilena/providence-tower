@@ -2,4 +2,4 @@
 
 set -euo pipefail
 
-ruff format .
+uv run ruff format .

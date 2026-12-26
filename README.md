@@ -49,7 +49,8 @@ You can check a detailed implementation documentation through [docs](docs/) fold
 
 ## 📋 Prerequisites
 
-- Python 3.10 or higher
+- Python 3.11 or higher
+- uv 0.14.0 (tested)
 - Redis server (with RedisStack for vector search)
 - OpenAI API key
 - Cloudflare account ID and Workers AI API token (RAG query embeddings and reranking run in the cloud)
@@ -60,18 +61,24 @@ You can check a detailed implementation documentation through [docs](docs/) fold
 ```bash
 git clone <repository-url>
 cd providencetower-v2
-python -m venv .venv
-./.venv/Scripts/activate  # Windows
 ```
 
 2. **Install dependencies:**
 ```bash
-# API/runtime dependencies (no PyTorch/SentenceTransformers)
-pip install -r core/requirements.txt
+# Default API/runtime dependencies (no PyTorch/SentenceTransformers)
+uv sync
 
-# Only for local corpus preparation / BGE comparison checks
-pip install -r core/requirements-embedding.txt
+# Optional local embedding stack (CPU)
+uv sync --extra embedding-cpu
+
+# Optional local embedding stack (GPU/CUDA 12.1)
+uv sync --extra embedding-gpu
 ```
+
+`embedding-cpu` and `embedding-gpu` are mutually exclusive. Plain `uv run`
+re-syncs to the default environment and prunes torch; use
+`uv run --extra embedding-cpu` (or `embedding-gpu`) for commands that need the
+local embedding stack, including the `rcts` chunker.
 
 3. **Setup Redis Vector Store with Docker:**
 ```bash
@@ -95,30 +102,30 @@ query-embedding or reranking fallback.
 
 5. **Seed embeddings:**
 ```bash
-python -m core.embedding.seed_embeddings
+uv run python -m core.embedding.seed_embeddings
 ```
 
 ## 🎯 How to Run
 
 ### Interactive CLI
 ```bash
-python main.py
+uv run python main.py
 ```
 
 ### Individual RAG Components
 ```bash
 # Full RAG flow
-python -m core.rag.rag --full-flow --query "Ys VIII combat system"
+uv run python -m core.rag.rag --full-flow --query "Ys VIII combat system"
 
 # Individual phases
-python -m core.rag.rag --phase planner --query "Character abilities"
-python -m core.rag.rag --phase fetcher --file planner_output.json
-python -m core.rag.rag --phase thinker --file fetcher_output.json
+uv run python -m core.rag.rag --phase planner --query "Character abilities"
+uv run python -m core.rag.rag --phase fetcher --file planner_output.json
+uv run python -m core.rag.rag --phase thinker --file fetcher_output.json
 ```
 
 ### Content Ingestion
 ```bash
-python -m core.ingestion.mediawiki_ingestor
+uv run python -m core.ingestion.mediawiki_ingestor
 ```
 
 ## 📁 Project Structure

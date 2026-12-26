@@ -20,16 +20,18 @@ model; only RAG-time query embedding and reranking run on Cloudflare Workers AI.
 - `seed_embeddings.py` — the only store writer: content-hash reconcile
 - `ptv2_embed.ipynb` — thin Colab shell that runs `embed.py` (no pipeline logic)
 
-Local model dependencies live in `core/requirements-embedding.txt` (the portable CPU
-default). `core/requirements-embedding-gpu.txt` layers the CUDA torch build on top for
-GPU hosts.
+Local model dependencies are provided by uv extras in `pyproject.toml`: the
+`embedding-cpu` extra is the portable CPU default, and `embedding-gpu` layers the
+CUDA 12.1 torch build on top for GPU hosts. Install one with
+`uv sync --extra embedding-cpu` or `uv sync --extra embedding-gpu`; they are
+mutually exclusive.
 
 ## Process Flow
 
 ### 1. Embed → artifacts
 
 ```bash
-python core/embedding/embed.py \
+uv run --extra embedding-cpu python core/embedding/embed.py \
   --input-dir data/chunked_md \
   --output-dir data/embed_artifacts \
   --device cpu
@@ -47,7 +49,7 @@ python core/embedding/embed.py \
 ### 2. Seed → reconcile
 
 ```bash
-python core/embedding/seed_embeddings.py \
+uv run python core/embedding/seed_embeddings.py \
   --export-dir data/embed_artifacts \
   --index-name rag_chunks_idx \
   --key-prefix rag:chunk:
@@ -71,13 +73,16 @@ An identical re-run is a zero-write no-op.
 
 ## GPU
 
-`--device cpu|cuda` selects the torch device. On a CUDA host install the GPU override:
+`--device cpu|cuda` selects the torch device. On a CUDA host install the GPU extra:
 
 ```bash
-uv pip install -r core/requirements-embedding-gpu.txt pytest
+uv sync --extra embedding-gpu
 ```
 
-`core/requirements-embedding.txt` stays the portable CPU-only default.
+Then run `uv run --extra embedding-gpu python core/embedding/embed.py ... --device cuda`.
+`embedding-cpu` remains the portable CPU-only default. Plain `uv run` re-syncs to
+the default environment and prunes torch, so pass the extra whenever the local
+embedding stack is needed.
 
 ## Colab
 
@@ -100,7 +105,7 @@ Before relying on the mixed-provider path, run the manual compatibility smoke ch
 with Cloudflare credentials configured:
 
 ```bash
-python -m test.manual_bge_compatibility
+uv run --extra embedding-cpu python -m test.manual_bge_compatibility
 ```
 
 It compares local and Cloudflare vectors for one fixed sample and confirms both are

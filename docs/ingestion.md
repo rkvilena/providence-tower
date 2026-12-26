@@ -68,11 +68,11 @@ markdown_content = html_to_markdown(html_content)
 # Create structured JSON output for RAG ingestion
 output = {
     "page_id": 123,
-    "title": "Adol Christin", 
+    "title": "Adol Christin",
     "content": "# Adol Christin\n\nAdol Christin is the protagonist...",
     "categories": ["Characters", "Protagonists"],
     "source_url": "https://yswiki.com/wiki/Adol_Christin",
-    "metadata": {"is_redirect": False, "namespace": 0}
+    "metadata": {"is_redirect": False, "namespace": 0},
 }
 ```
 
@@ -129,7 +129,7 @@ The ingestion module implements a comprehensive redirect resolution system:
 redirect_titles = [page.title for page in pages if page.is_redirect]
 redirect_map = client.resolve_redirect_targets(redirect_titles)
 
-# Phase 2: Content validation  
+# Phase 2: Content validation
 if _has_redirect_phrase(html_content):
     # Skip processing and log in manifest
     status = "skipped_redirect_phrase"
@@ -154,7 +154,7 @@ if _has_redirect_phrase(html_content):
 
 ### CLI Ingestion:
 ```bash
-python -m core.ingestion.ingest \
+uv run python -m core.ingestion.ingest \
   --api-url https://yswiki.com/api.php \
   --output-dir ./ingested_data \
   --namespace 0
