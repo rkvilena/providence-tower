@@ -1,7 +1,7 @@
 """Preflight check: every expected golden-dataset chunk ID exists in the store.
 
 Usage (from project root):
-    python -m test.benchmark_preflight [--dataset PATH]
+    uv run python -m test.benchmark_preflight [--dataset PATH]
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 Run with::
 
-    python -m core.test.test_sse_stream
+    uv run python -m core.test.test_sse_stream
 
 Covers:
 
@@ -21,7 +21,7 @@ import json
 import sys
 from pathlib import Path
 
-# Allow direct script execution: `python core/test/test_sse_stream.py`
+# Allow direct script execution: `uv run python core/test/test_sse_stream.py`
 if __package__ is None or __package__ == "":
     project_root = Path(__file__).resolve().parents[2]
     if str(project_root) not in sys.path:

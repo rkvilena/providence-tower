@@ -1,7 +1,7 @@
 """Benchmark runner: executes the golden dataset through RagService and saves raw results.
 
 Usage (from project root):
-    python -m test.benchmark_runner --run-id baseline
+    uv run python -m test.benchmark_runner --run-id baseline
 """
 
 from __future__ import annotations

@@ -18,9 +18,9 @@ Algorithm:
    are new or whose stored `content_hash` differs from the artifact hash.
 
 How to run:
-python core/embedding/seed_embeddings.py
-python core/embedding/seed_embeddings.py --export-dir embed_chunk --index-name rag_chunks_idx --key-prefix rag:chunk:
-python core/embedding/seed_embeddings.py --resume-from 41
+uv run python core/embedding/seed_embeddings.py
+uv run python core/embedding/seed_embeddings.py --export-dir embed_chunk --index-name rag_chunks_idx --key-prefix rag:chunk:
+uv run python core/embedding/seed_embeddings.py --resume-from 41
 """
 
 import argparse
@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# Allow direct script execution: `python core/embedding/seed_embeddings.py`
+# Allow direct script execution: `uv run python core/embedding/seed_embeddings.py`
 if __package__ is None or __package__ == "":
     project_root = Path(__file__).resolve().parents[2]
     if str(project_root) not in sys.path:

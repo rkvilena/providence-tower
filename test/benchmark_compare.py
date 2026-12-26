@@ -1,7 +1,7 @@
 """Compare two benchmark runs (baseline vs candidate) from saved result dirs.
 
 Usage:
-    python -m test.benchmark_compare --baseline test/results/baseline --candidate test/results/improved
+    uv run python -m test.benchmark_compare --baseline test/results/baseline --candidate test/results/improved
 """
 
 from __future__ import annotations

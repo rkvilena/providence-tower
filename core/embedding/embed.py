@@ -12,7 +12,7 @@ from typing import Any
 
 root_path = Path(__file__).resolve().parents[2]
 
-# Allow direct script execution: `python core/embedding/embed.py`
+# Allow direct script execution: `uv run --extra embedding-cpu python core/embedding/embed.py`
 if __package__ is None or __package__ == "":
     if str(root_path) not in sys.path:
         sys.path.insert(0, str(root_path))

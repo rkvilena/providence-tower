@@ -5,8 +5,8 @@ runner and evaluator read `test/GOLDEN-DATASET.jsonl`, which is generated from
 the JSON source and checked in.
 
 Usage:
-    python test/sync_golden_dataset.py
-    python test/sync_golden_dataset.py --check
+    uv run python test/sync_golden_dataset.py
+    uv run python test/sync_golden_dataset.py --check
 """
 
 from __future__ import annotations
@@ -67,9 +67,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{args.output} is up to date")
             return 0
         if not args.output.exists():
-            print(f"{args.output} is missing; run: python test/sync_golden_dataset.py")
+            print(
+                f"{args.output} is missing; run: uv run python test/sync_golden_dataset.py"
+            )
         else:
-            print(f"{args.output} is stale; run: python test/sync_golden_dataset.py")
+            print(
+                f"{args.output} is stale; run: uv run python test/sync_golden_dataset.py"
+            )
         return 1
 
     write_jsonl(records, args.output)

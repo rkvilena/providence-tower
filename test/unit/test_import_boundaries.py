@@ -1,7 +1,7 @@
 """Import-boundary tests: runtime modules must not load the local model stack.
 
 Run from the project root:
-    python -m pytest test/unit -q
+    uv run --extra embedding-cpu python -m pytest test/unit -q
 """
 
 from __future__ import annotations

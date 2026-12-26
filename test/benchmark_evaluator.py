@@ -9,7 +9,7 @@ not a complete verdict on answer quality. Questions without reviewed checks
 are reported as unevaluated.
 
 Usage:
-    python -m test.benchmark_evaluator --run-dir test/results/baseline
+    uv run python -m test.benchmark_evaluator --run-dir test/results/baseline
 """
 
 from __future__ import annotations

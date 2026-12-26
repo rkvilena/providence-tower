@@ -10,7 +10,7 @@ Requires local embedding dependencies and Cloudflare credentials
 
 Usage, from the project root:
 
-    python -m test.manual_bge_compatibility
+    uv run --extra embedding-cpu python -m test.manual_bge_compatibility
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@ Reads the JSON/JSONL files produced by the benchmark runner and the optional
 answer-check evaluator, then writes report.md into the same run directory.
 
 Usage:
-    python -m test.benchmark_report --run-dir test/results/baseline
+    uv run python -m test.benchmark_report --run-dir test/results/baseline
 """
 
 from __future__ import annotations
@@ -178,7 +178,7 @@ def _report_lines(
             "Answer checks have not been run for this run. Run:",
             "",
             "```text",
-            f"python -m test.benchmark_evaluator --run-dir {run_dir}",
+            f"uv run python -m test.benchmark_evaluator --run-dir {run_dir}",
             "```",
             "",
         ]

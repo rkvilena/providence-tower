@@ -1,7 +1,7 @@
 """Unit tests for Fetcher query embedding via Cloudflare Workers AI.
 
 Run from the project root:
-    python -m pytest test/unit -q
+    uv run --extra embedding-cpu python -m pytest test/unit -q
 """
 
 from __future__ import annotations

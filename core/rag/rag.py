@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Allow direct script execution: `python core/rag/rag.py`
+# Allow direct script execution: `uv run python core/rag/rag.py`
 if __package__ is None or __package__ == "":
     project_root = Path(__file__).resolve().parents[2]
     if str(project_root) not in sys.path:
