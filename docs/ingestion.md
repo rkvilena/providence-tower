@@ -3,154 +3,110 @@
 > Canonical command list: [commands.md](commands.md).
 
 ## Overview
-The ingestion module (`core/ingestion/`) is responsible for fetching and processing content from MediaWiki-based sources (like Fandom wikis) into structured data suitable for RAG (Retrieval-Augmented Generation) systems.
+The ingestion module (`core/ingestion/`) fetches pages from a MediaWiki API (such as the Ys Wiki on Fandom) and writes each page as raw markdown for the chunking stage. It records the outcome of every attempted page in an output-directory manifest.
 
 ## Module Structure
 
 ### Files:
-- `ingest.py` - Main CLI entry point for ingestion operations
-- `mediawiki_ingestor.py` - Core MediaWiki API client and processing logic
-- `__init__.py` - Package initialization
+- `ingest.py` — CLI entry point for full-wiki and single-page ingestion
+- `mediawiki_ingestor.py` — `MediaWikiAPIClient`, `WikiIngestor`, and the module-level `html_to_markdown` converter
+- `__init__.py` — Package initialization
 
 ## Purpose
 
-The ingestion module serves three primary purposes:
+The ingestion module:
 
-1. **Content Acquisition**: Fetch wiki pages from MediaWiki APIs
-2. **Content Transformation**: Convert HTML wiki content to clean markdown
-3. **Metadata Enrichment**: Extract and structure page metadata for RAG indexing
+1. **Discovers pages**: Lists pages in a MediaWiki namespace and resolves redirects to target pages
+2. **Fetches rendered HTML**: Downloads each page's rendered HTML through the MediaWiki API
+3. **Converts to markdown**: Converts HTML to raw markdown files and records a manifest
 
 ## Process Flow
 
 ### 1. API Client Initialization
 ```python
-# MediaWikiAPIClient handles API communication
 client = MediaWikiAPIClient(api_url="https://yswiki.com/api.php")
 ```
 
-### 2. Page Discovery
+`MediaWikiAPIClient` also accepts optional keyword settings for request timeout, request interval, retry count, batch size, and user agent.
+
+### 2. Page Discovery and Redirect Resolution
 ```python
-# Fetch all pages in namespace 0 (main articles)
+# Fetch all pages in namespace 0, including redirects
 pages = client.fetch_all_pages(namespace=0)
 # Returns: [WikiPage(page_id=123, title="Adol Christin", is_redirect=False), ...]
-```
 
-### 3. Redirect Resolution
-```python
-# Build clean page index resolving redirects to targets
+# Build the clean page index with redirects resolved to targets
 clean_pages = client.build_clean_page_index(namespace=0)
-# Returns: [(123, "Adol Christin"), (456, "Dana Iclucia"), ...]
-# Redirect pages like "Adol" -> "Adol Christin" are resolved to target pages
+# Returns sorted [(page_id, title), ...] with redirect targets included once
 ```
 
-### 4. Content Fetching
+`build_clean_page_index` separates redirect pages, resolves their destinations with `resolve_redirect_targets` (MediaWiki `redirects` API), maps target titles to page IDs with `resolve_titles_to_ids`, and deduplicates the resulting `(page_id, title)` pairs. Multi-hop redirects are resolved by the MediaWiki API.
+
+### 3. Page Fetching
 ```python
-# Fetch page content and metadata
-content = client.fetch_page_content(page_id=123)
-# Returns structured content with HTML, categories, and metadata
+title, html = client.fetch_page_html(page_id)
 ```
 
-### 5. Redirect Content Detection
+`fetch_page_html(page_id)` returns the resolved page title and rendered HTML.
+
+### 4. Redirect Content Detection
 ```python
-# Check if HTML contains redirect phrases
-if _has_redirect_phrase(html_content):
-    # Skip processing and mark as redirect in manifest
+if _has_redirect_phrase(html):
+    # Skip writing a file; record status in manifest
     status = "skipped_redirect_phrase"
 ```
 
-### 6. HTML to Markdown Conversion
+Pages whose HTML still contains a redirect phrase ("redirect to:") are skipped and logged in the manifest with `status: "skipped_redirect_phrase"`.
+
+### 5. HTML to Markdown Conversion
 ```python
-# Convert wiki HTML to clean markdown
-markdown_content = html_to_markdown(html_content)
-# Removes wiki-specific markup, tables become simplified text
+markdown = html_to_markdown(
+    html,
+    heading_style="ATX",
+    bullets="-",
+    strip=["script", "style"],
+)
 ```
 
-### 7. Output Generation
-```python
-# Create structured JSON output for RAG ingestion
-output = {
-    "page_id": 123,
-    "title": "Adol Christin",
-    "content": "# Adol Christin\n\nAdol Christin is the protagonist...",
-    "categories": ["Characters", "Protagonists"],
-    "source_url": "https://yswiki.com/wiki/Adol_Christin",
-    "metadata": {"is_redirect": False, "namespace": 0},
-}
-```
+`html_to_markdown` is the module-level markdownify converter imported by `mediawiki_ingestor.py`. It strips script and style content and produces ATX headings.
 
-## Example Input → Output Transformation
+### 6. Output Generation
 
-### Input (API Response):
-```json
-{
-  "parse": {
-    "pageid": 123,
-    "title": "Adol Christin",
-    "text": {"*": "<h2>Character Overview</h2><p>Adol Christin is the protagonist...</p>"},
-    "categories": [{"title": "Category:Characters"}]
-  }
-}
-```
+Each successful page is written as a raw markdown file named `<page_id>__<slug>.md` in the output directory (for example `123__Adol_Christin.md`). After the run, `WikiIngestor.run` writes `manifest.json` to the output directory. The manifest is a JSON list with one object per attempted page:
 
-### Processing Steps:
-1. Extract page metadata (ID, title, categories)
-2. Convert HTML content to markdown
-3. Build source URL from title
-4. Structure for RAG consumption
+- `page_id` — MediaWiki page ID
+- `title` — page title returned by `fetch_page_html` (or the discovered title on error)
+- `source_title` — title from the clean page index (present on `ok` and `skipped_redirect_phrase` entries)
+- `output_file` — path of the written markdown file, or `null` when nothing was written
+- `source_url` — page URL built from `base_wiki_url` as `?curid=<page_id>`, or `null` if no base URL was configured
+- `status` — `ok`, `skipped_redirect_phrase`, or `error`
+- `error` — error message string on `error` entries only
 
-### Output (RAG-ready JSON):
-```json
-{
-  "page_id": 123,
-  "title": "Adol Christin",
-  "content": "## Character Overview\n\nAdol Christin is the protagonist...",
-  "categories": ["Characters"],
-  "source_url": "https://yswiki.com/wiki/Adol_Christin",
-  "metadata": {
-    "is_redirect": false,
-    "namespace": 0,
-    "ingestion_timestamp": "2024-01-15T10:30:00Z"
-  }
-}
-```
+`WikiIngestor.run` returns a summary dictionary with `total`, `success`, `skipped`, `failed`, and `manifest_path`. A per-page exception is captured in the manifest with `status: "error"` and does not stop the rest of the run.
 
-## Redirect Resolution Process
-
-The ingestion module implements a comprehensive redirect resolution system:
-
-### Two-Phase Redirect Handling
-
-1. **Pre-Processing Phase**: During page discovery, redirect pages are identified and their target destinations are resolved using MediaWiki's redirects API
-
-2. **Content Validation Phase**: During content fetching, HTML content is checked for redirect phrases to catch any remaining redirects
-
-### Redirect Resolution Flow
+## Programmatic Usage
 
 ```python
-# Phase 1: Pre-processing redirect resolution
-redirect_titles = [page.title for page in pages if page.is_redirect]
-redirect_map = client.resolve_redirect_targets(redirect_titles)
+from pathlib import Path
+from core.ingestion.mediawiki_ingestor import MediaWikiAPIClient, WikiIngestor
 
-# Phase 2: Content validation
-if _has_redirect_phrase(html_content):
-    # Skip processing and log in manifest
-    status = "skipped_redirect_phrase"
+client = MediaWikiAPIClient(api_url="https://yswiki.com/api.php")
+ingestor = WikiIngestor(
+    client=client,
+    output_dir=Path("./data/raw_markdown"),
+    base_wiki_url="https://yswiki.com/wiki",
+)
+summary = ingestor.run(namespace=0, limit=None)
 ```
 
-### Example Redirect Scenarios
-
-- **Simple Redirect**: "Adol" → "Adol Christin" (resolved during pre-processing)
-- **Complex Redirect**: Multi-hop redirects (resolved by MediaWiki API)
-- **Content Redirect**: Pages with redirect phrases in HTML (caught during content validation)
+`WikiIngestor(client=..., output_dir=..., *, base_wiki_url=None)` with `run(namespace=0, limit=None) -> dict`. `limit` caps the number of discovered pages processed.
 
 ## Key Features
 
-- **Rate Limiting**: Polite API pacing with configurable intervals
-- **Error Handling**: Exponential backoff with retries for failed requests
-- **Redirect Handling**: Two-phase redirect resolution ensuring no redirect content enters RAG system
-- **Content Cleaning**: Removal of wiki-specific markup and navigation elements
-- **Batch Processing**: Efficient handling of large wiki datasets
-- **Metadata Preservation**: Maintains categories and structural information
+- **Rate Limiting**: Polite API pacing with a configurable request interval
+- **Error Handling**: Retries with exponential backoff for API requests and per-page error capture
+- **Redirect Handling**: Two-phase redirect resolution (index resolution plus HTML redirect-phrase detection)
+- **Batch Processing**: Paginated page listing and batched redirect/title lookups
 
 ## Usage Examples
 
@@ -158,25 +114,17 @@ if _has_redirect_phrase(html_content):
 ```bash
 uv run python -m core.ingestion.ingest \
   --api-url https://yswiki.com/api.php \
-  --output-dir ./ingested_data \
+  --output-dir ./data/raw_markdown \
   --namespace 0
 ```
 
-### Programmatic Usage:
-```python
-from core.ingestion.mediawiki_ingestor import WikiIngestor
-
-ingestor = WikiIngestor(api_url="https://yswiki.com/api.php")
-ingestor.ingest_all_pages(output_dir=Path("./data"))
-```
+Options include `--limit N` for a capped run, `--title "Page title"` for single-page mode, `--base-wiki-url` for manifest source links (inferred from `--api-url` when omitted), and request settings such as `--request-interval`, `--timeout`, `--max-retries`, and `--batch-size`.
 
 ## Integration with RAG System
 
-The ingested JSON files are designed for direct consumption by the RAG indexing pipeline:
+The raw markdown files feed the corpus pipeline:
 
-1. **Chunking**: Markdown content is split into semantic chunks
-2. **Embedding**: Each chunk is vectorized using embedding models
-3. **Indexing**: Stored in Redis vector store with metadata filtering capabilities
-4. **Retrieval**: Used by the fetcher node for hybrid search operations
-
-The structured metadata (categories, page titles) enables advanced filtering during RAG retrieval, ensuring contextually relevant results for Ys-specific queries.
+1. **Chunking**: Markdown files in the output directory are split into breadcrumbed chunks (`core.chunking.chunk`)
+2. **Embedding**: Chunks are vectorized locally and exported as JSONL artifacts plus a manifest
+3. **Seeding**: Artifacts are reconciled into the vector store (Redis Stack or Upstash Vector)
+4. **Retrieval**: The Fetcher searches the store for relevant chunks

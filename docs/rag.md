@@ -12,7 +12,7 @@ START → [Planner] → [Fetcher] → [Thinker] → [Context] → END
 
 ### Node Sequence:
 1. **Planner**: Analyzes user query and chat history to generate optimized search queries
-2. **Fetcher**: Executes semantic search using Redis vector store with optional reranking
+2. **Fetcher**: Executes semantic search using the configured vector store (`VectorStoreProtocol`: Redis Stack or Upstash Vector) with optional reranking
 3. **Thinker**: Synthesizes retrieved content into coherent, well-reasoned responses
 4. **Context**: Pass-through node; history persistence happens in the caller (`RagService` / CLI)
 
@@ -48,7 +48,7 @@ The node chooses between a deterministic planner and the LLM planner:
 
 **Search process explained:**
 1. **Convert to numbers**: Sends each search query to Cloudflare Workers AI `@cf/baai/bge-small-en-v1.5` (384 numbers, `mean` pooling)
-2. **Find similar content**: Searches Redis for content chunks with similar number patterns
+2. **Find similar content**: Searches the vector store (`VectorStoreProtocol`: Redis Stack or Upstash Vector) for content chunks with similar number patterns
 3. **Filter by topics**: Uses the key terms from Planner to focus on relevant sections
 4. **Quality check**: Sends the query and candidates to Cloudflare `@cf/baai/bge-reranker-base` and keeps its ranking
 5. **Remove duplicates**: Ensures you don't get the same information multiple times
