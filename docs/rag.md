@@ -1,5 +1,7 @@
 # RAG Module Documentation (LangGraph)
 
+> Canonical command list: [commands.md](commands.md).
+
 ## Overview
 The RAG module implements a LangGraph-based retrieval-augmented generation pipeline with four sequential nodes: Planner → Fetcher → Thinker → Context. This architecture enables intelligent query planning, semantic retrieval, and thoughtful response generation.
 

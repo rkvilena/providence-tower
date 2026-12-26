@@ -1,5 +1,7 @@
 # Test Suite Guide
 
+> Canonical command list: [docs/commands.md](../docs/commands.md).
+
 This directory contains three distinct layers of testing and evaluation:
 
 1. **Fast component checks** use pytest and should not make live model/provider

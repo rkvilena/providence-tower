@@ -1,5 +1,7 @@
 # Ingestion Module Documentation
 
+> Canonical command list: [commands.md](commands.md).
+
 ## Overview
 The ingestion module (`core/ingestion/`) is responsible for fetching and processing content from MediaWiki-based sources (like Fandom wikis) into structured data suitable for RAG (Retrieval-Augmented Generation) systems.
 

@@ -1,5 +1,7 @@
 # Chunking Module Documentation
 
+> Canonical command list: [commands.md](commands.md).
+
 ## Overview
 The chunking module (`core/chunking/`) is responsible for splitting markdown content from the ingestion phase into semantically meaningful chunks suitable for RAG (Retrieval-Augmented Generation) systems. It transforms raw markdown files into structured chunks with proper context preservation.
 

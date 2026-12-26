@@ -1,5 +1,7 @@
 # Embedding Module Documentation
 
+> Canonical command list: [commands.md](commands.md).
+
 ## Overview
 
 The corpus pipeline is `ingest → chunk → embed → seed`. Embedding turns chunked
