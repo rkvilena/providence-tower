@@ -1,9 +1,0 @@
-# Local GPU embedding override (NVIDIA CUDA 12.1 build of torch).
-# Use instead of requirements-embedding.txt when a CUDA-capable GPU is available:
-#   uv pip install -r core/requirements-embedding-gpu.txt pytest
-# requirements-embedding.txt stays the portable CPU-only default.
---extra-index-url https://download.pytorch.org/whl/cu121
-
--r requirements-embedding.txt
-
-torch==2.2.2+cu121
