@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-
 LOGGER = logging.getLogger(__name__)
 
 

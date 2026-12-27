@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-
 # Bump when THINKER_PROMPT or the output schema changes; used in cache keys.
 THINKER_PROMPT_VERSION = "3"
 

@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 
 from test.sync_golden_dataset import (
-    JSONL_OUTPUT,
     JSON_SOURCE,
+    JSONL_OUTPUT,
     is_current,
     load_records,
     main,

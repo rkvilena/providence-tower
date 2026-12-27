@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 Seed the vector store from embedding artifacts with content-hash reconcile.
 
@@ -23,6 +21,8 @@ uv run python core/embedding/seed_embeddings.py --export-dir embed_chunk --index
 uv run python core/embedding/seed_embeddings.py --resume-from 41
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
@@ -35,11 +35,11 @@ if __package__ is None or __package__ == "":
     if str(project_root) not in sys.path:
         sys.path.insert(0, str(project_root))
 
-import numpy as np
+import numpy as np  # noqa: E402
 
-from core.embedding.lineage import content_hash
-from core.embedding.schema import ChunkDocument
-from core.vector_store_factory import create_vector_store
+from core.embedding.lineage import content_hash  # noqa: E402
+from core.embedding.schema import ChunkDocument  # noqa: E402
+from core.vector_store_factory import create_vector_store  # noqa: E402
 
 _READ_BATCH_SIZE = 1000
 

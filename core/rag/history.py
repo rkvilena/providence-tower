@@ -3,13 +3,11 @@ from __future__ import annotations
 import json
 import secrets
 import string
-from typing import Any
 
 import redis
 
 from core.rag.schema import HistoryTurn
 from core.redis_client import get_text_client
-
 
 _NANOID_ALPHABET = string.ascii_letters + string.digits
 

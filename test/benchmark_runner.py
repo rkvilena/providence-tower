@@ -19,7 +19,6 @@ from core.inference.cloudflare_workers_ai import (
     CLOUDFLARE_RERANK_MODEL_ID,
 )
 from core.vector_store_factory import create_vector_store
-
 from test.benchmark_preflight import find_missing
 from test.benchmark_report import generate_report
 from test.benchmark_schemas import (

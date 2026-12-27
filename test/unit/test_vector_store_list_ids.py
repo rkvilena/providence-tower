@@ -15,8 +15,7 @@ class FakeScanRedis:
 
     def scan_iter(self, match: str | None = None):
         self.matches.append(match)
-        for key in self.keys:
-            yield key
+        yield from self.keys
 
 
 def test_local_list_ids_strips_prefix_and_ignores_other_keys():

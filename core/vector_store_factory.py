@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from core.env import settings
 from core.redis_client import get_binary_client
-from core.vector_store.protocol import VectorStoreProtocol
 from core.vector_store.local_redis import LocalRedisVectorStore
+from core.vector_store.protocol import VectorStoreProtocol
 from core.vector_store.upstash_vector import UpstashVectorStore
 
 LOGGER = logging.getLogger(__name__)

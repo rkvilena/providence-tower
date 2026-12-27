@@ -4,7 +4,7 @@ import hashlib
 import json
 import logging
 import time
-from typing import Iterable, Iterator
+from collections.abc import Iterable
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
@@ -16,7 +16,6 @@ from core.rag.prompt import (
     THINKER_PROMPT_VERSION,
 )
 from core.rag.schema import ChunkHit, RagState, ThinkerState, ThinkerTiming
-
 
 LOGGER = logging.getLogger(__name__)
 
@@ -340,7 +339,7 @@ class ThinkerNode:
         timing.dropped_chunk_count = len(chunks) - len(ranked_chunks)
         timing.truncated_chunk_count = sum(
             1
-            for chunk, text in zip(ranked_chunks, chunk_texts)
+            for chunk, text in zip(ranked_chunks, chunk_texts, strict=False)
             if len(text) < len(chunk.text)
         )
         return [
@@ -353,7 +352,7 @@ class ThinkerNode:
                 "score": chunk.score,
                 "text": text,
             }
-            for chunk, text in zip(ranked_chunks, chunk_texts)
+            for chunk, text in zip(ranked_chunks, chunk_texts, strict=False)
         ]
 
     def _skip_reason(self, state: RagState) -> str:

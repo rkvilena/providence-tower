@@ -6,7 +6,7 @@ import logging
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +17,8 @@ if __package__ is None or __package__ == "":
     if str(root_path) not in sys.path:
         sys.path.insert(0, str(root_path))
 
-from core.embedding.embedding_service import EmbeddingService
-from core.embedding.lineage import content_hash
+from core.embedding.embedding_service import EmbeddingService  # noqa: E402
+from core.embedding.lineage import content_hash  # noqa: E402
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -169,7 +169,7 @@ def main() -> None:
         if vector_dim == 0:
             vector_dim = int(batch_vectors.shape[1])
 
-        for doc, vector in zip(batch_docs, batch_vectors):
+        for doc, vector in zip(batch_docs, batch_vectors, strict=False):
             buffer.append(
                 {
                     "chunk_id": doc.chunk_id,
@@ -203,7 +203,7 @@ def main() -> None:
         "chunker": chunker,
         "chunker_config": chunker_config,
         "source_commit": _source_commit(),
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "total_documents": len(documents),
         "eligible_documents": len(filtered_documents),
         "skipped_documents": skipped_documents,

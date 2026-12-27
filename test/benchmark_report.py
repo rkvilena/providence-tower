@@ -319,7 +319,7 @@ def generate_report(run_dir: Path) -> Path:
             f"Missing raw-results.jsonl in run directory: {run_dir}"
         )
 
-    with open(summary_path, "r", encoding="utf-8") as f:
+    with open(summary_path, encoding="utf-8") as f:
         summary = json.load(f)
     rows = load_jsonl(raw_path)
 
@@ -329,7 +329,7 @@ def generate_report(run_dir: Path) -> Path:
     quality_summary_path = run_dir / "quality-summary.json"
     quality_summary = None
     if quality_summary_path.exists():
-        with open(quality_summary_path, "r", encoding="utf-8") as f:
+        with open(quality_summary_path, encoding="utf-8") as f:
             quality_summary = json.load(f)
 
     report_path = run_dir / "report.md"

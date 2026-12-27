@@ -15,8 +15,8 @@ from core.inference.cloudflare_workers_ai import (
 from core.rag.reranker import CloudflareReranker
 from core.rag.schema import (
     ChunkHit,
-    FetchTimingTotals,
     FetcherState,
+    FetchTimingTotals,
     QueryFetchTiming,
     RagState,
 )
@@ -212,7 +212,9 @@ class FetcherNode:
         rerank_ms = _ms(rerank_start)
 
         merge_start = time.perf_counter()
-        for (query, query_hits), rerank_result in zip(hits_by_query, rerank_results):
+        for (query, _query_hits), rerank_result in zip(
+            hits_by_query, rerank_results, strict=False
+        ):
             if rerank_result.failed:
                 state.add_trace(
                     f"Rerank failed for query '{query}': {rerank_result.error}. "

@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 import time
-from typing import Callable, Iterator
+from collections.abc import Callable, Iterator
 
-from langgraph.graph import END, START, StateGraph
 from langgraph.config import get_config
+from langgraph.graph import END, START, StateGraph
 
-from core.rag.planner import PlannerNode
-from core.rag.fetcher import FetcherNode
-from core.rag.thinker import ThinkerNode
 from core.rag.context import ContextNode
-from core.rag.schema import RagState, GraphState
+from core.rag.fetcher import FetcherNode
+from core.rag.planner import PlannerNode
+from core.rag.schema import GraphState, RagState
+from core.rag.thinker import ThinkerNode
 from core.vector_store.protocol import VectorStoreProtocol
 
 

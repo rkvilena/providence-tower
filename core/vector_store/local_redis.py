@@ -15,8 +15,8 @@ except ModuleNotFoundError:
 from redis.commands.search.query import Query
 
 from core.embedding.schema import ChunkDocument
-from core.vector_store.search_result import VectorSearchResult
 from core.vector_store.protocol import VectorStoreProtocol
+from core.vector_store.search_result import VectorSearchResult
 
 LOGGER = logging.getLogger(__name__)
 
@@ -132,7 +132,7 @@ class LocalRedisVectorStore(VectorStoreProtocol):
         for chunk_id in id_list:
             pipe.exists(f"{self.key_prefix}{chunk_id}")
         results = pipe.execute()
-        return {cid for cid, present in zip(id_list, results) if present}
+        return {cid for cid, present in zip(id_list, results, strict=False) if present}
 
     def delete_ids(self, ids: Iterable[str]) -> int:
         id_list = list(ids)
@@ -195,7 +195,9 @@ class LocalRedisVectorStore(VectorStoreProtocol):
 
         written = 0
         pipeline = self._client.pipeline(transaction=False)
-        for idx, (doc, vec) in enumerate(zip(documents, vectors), start=1):
+        for idx, (doc, vec) in enumerate(
+            zip(documents, vectors, strict=False), start=1
+        ):
             key = f"{self.key_prefix}{doc.chunk_id}"
             mapping = {
                 "chunk_id": doc.chunk_id,
@@ -303,7 +305,7 @@ class LocalRedisVectorStore(VectorStoreProtocol):
         for doc in docs:
             key = str(getattr(doc, "id", "") or "")
 
-            def _get(name: str) -> Any:
+            def _get(name: str, doc: Any = doc) -> Any:
                 return getattr(doc, name) if hasattr(doc, name) else None
 
             def _to_str(val: Any) -> str:
