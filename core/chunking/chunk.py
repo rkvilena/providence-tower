@@ -4,7 +4,6 @@ import argparse
 import json
 import logging
 import sys
-import os
 from pathlib import Path
 
 # Add root directory to sys.path to support direct script execution
@@ -12,8 +11,8 @@ root_path = Path(__file__).resolve().parents[2]
 if str(root_path) not in sys.path:
     sys.path.append(str(root_path))
 
-from core.chunking.markdown_chunker import MarkdownChunker
-from core.chunking.rcts_chunker import RCTSChunker
+from core.chunking.markdown_chunker import MarkdownChunker  # noqa: E402
+from core.chunking.rcts_chunker import RCTSChunker  # noqa: E402
 
 _CHUNKER_CLASSES = {"markdown": MarkdownChunker, "rcts": RCTSChunker}
 

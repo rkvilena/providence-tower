@@ -2,17 +2,16 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 import numpy as np
 import torch
+from sentence_transformers import SentenceTransformer
 
 from core.embedding.lineage import embedded_text
 from core.embedding.schema import ChunkDocument
 from core.env import settings
-from sentence_transformers import SentenceTransformer
-
 
 LOGGER = logging.getLogger(__name__)
 

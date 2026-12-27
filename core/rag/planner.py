@@ -12,7 +12,6 @@ from core.env import settings
 from core.rag.prompt import PLANNER_PROMPT
 from core.rag.schema import HistoryTurn, PlannerState, RagState
 
-
 LOGGER = logging.getLogger(__name__)
 
 CONVERSATIONAL_PREFIXES = [

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import time
 import logging
+import time
 
 import redis
 from fastapi import HTTPException, Request

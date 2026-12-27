@@ -11,6 +11,7 @@ if __package__ is None or __package__ == "":
         sys.path.insert(0, str(project_root))
 
 from fastapi.staticfiles import StaticFiles
+
 from core.api.main import create_app
 
 app = create_app()

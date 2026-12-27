@@ -48,7 +48,7 @@ def load_run(path: Path) -> dict:
     summary_file = path / "summary.json"
     if not summary_file.exists():
         raise FileNotFoundError(f"Not a run directory (missing summary.json): {path}")
-    with open(summary_file, "r", encoding="utf-8") as f:
+    with open(summary_file, encoding="utf-8") as f:
         return json.load(f)
 
 

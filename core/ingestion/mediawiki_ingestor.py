@@ -12,7 +12,6 @@ from urllib.parse import urljoin
 import requests
 from markdownify import markdownify as html_to_markdown
 
-
 LOGGER = logging.getLogger(__name__)
 
 

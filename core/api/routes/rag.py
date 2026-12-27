@@ -5,9 +5,8 @@ import logging
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from core.api.rate_limiter import get_redis_rate_limiter
-
 from core.api.dependencies import get_rag_service
+from core.api.rate_limiter import get_redis_rate_limiter
 from core.api.schemas import (
     ChatRequest,
     ChatResponse,

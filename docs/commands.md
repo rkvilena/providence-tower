@@ -231,10 +231,11 @@ uv run python -m test.benchmark_compare --baseline test/results/baseline --candi
 
 ## Formatting
 
-Formats Python code with ruff (installed with the dev group). There is no configured lint command.
+Lints and formats Python code with ruff (installed with the dev group). The lint rule set and target version are configured in `pyproject.toml`.
 
 ```bash
 bash format.sh
+uv run ruff check .
 uv run ruff format .
 uv run ruff format --check .
 ```

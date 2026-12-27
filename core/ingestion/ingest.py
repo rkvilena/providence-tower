@@ -6,20 +6,19 @@ import logging
 import re
 import sys
 from pathlib import Path
-from typing import Any
 
 # Add root directory to sys.path to support direct script execution
 root_path = Path(__file__).resolve().parents[2]
 if str(root_path) not in sys.path:
     sys.path.append(str(root_path))
 
-from core.ingestion.mediawiki_ingestor import (
+from core.ingestion.mediawiki_ingestor import (  # noqa: E402
     MediaWikiAPIClient,
     WikiIngestor,
-    html_to_markdown,
     _build_output_name,
     _build_source_url,
     _has_redirect_phrase,
+    html_to_markdown,
 )
 
 logging.basicConfig(
@@ -76,7 +75,7 @@ def fetch_single_page(
         return
 
     # Convert to Markdown
-    LOGGER.info(f"Converting HTML to Markdown")
+    LOGGER.info("Converting HTML to Markdown")
     markdown = html_to_markdown(
         html,
         heading_style="ATX",

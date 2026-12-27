@@ -4,7 +4,7 @@ import argparse
 import json
 import logging
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 # Allow direct script execution: `uv run python core/rag/rag.py`
@@ -14,8 +14,8 @@ if __package__ is None or __package__ == "":
         sys.path.insert(0, str(project_root))
 
 from core.env import settings
-from core.rag.history import RedisHistoryStore, generate_session_id
 from core.rag.fetcher import FetcherNode
+from core.rag.history import RedisHistoryStore, generate_session_id
 from core.rag.planner import PlannerNode
 from core.rag.rag_graph import RagGraph
 from core.rag.schema import Message, RagState
@@ -83,7 +83,7 @@ def _persist_output(
     output_dir: Path, session_id: str, phase: str, payload: dict
 ) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     safe_session = "".join(
         ch if ch.isalnum() or ch in {"-", "_"} else "_" for ch in session_id
     )
@@ -230,7 +230,7 @@ def main() -> None:
                 input_file.write_text(
                     json.dumps(output, indent=2, ensure_ascii=False), encoding="utf-8"
                 )
-            except:
+            except OSError:
                 pass
 
     final_state = locals().get("result_state") or locals().get("state")

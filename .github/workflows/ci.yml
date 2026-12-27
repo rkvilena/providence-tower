@@ -1,0 +1,39 @@
+name: PR CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --extra embedding-cpu
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Golden dataset check
+        run: uv run python test/sync_golden_dataset.py --check
+
+      - name: Unit tests
+        run: uv run --extra embedding-cpu python -m pytest test/unit -q
+
+      - name: Docker build
+        run: docker build --tag providence-tower:ci .

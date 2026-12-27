@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-import httpx
 import logging
-
-import numpy as np
-
 from collections.abc import Iterable
 from typing import Any
+
+import httpx
+import numpy as np
+
 from core.embedding.schema import ChunkDocument
-from core.vector_store.search_result import VectorSearchResult
 from core.vector_store.protocol import VectorStoreProtocol
+from core.vector_store.search_result import VectorSearchResult
 
 LOGGER = logging.getLogger(__name__)
 
@@ -121,7 +121,9 @@ class UpstashVectorStore(VectorStoreProtocol):
         resp.raise_for_status()
         fetched = resp.json().get("result") or []
         return {
-            chunk_id for chunk_id, item in zip(id_list, fetched) if item is not None
+            chunk_id
+            for chunk_id, item in zip(id_list, fetched, strict=False)
+            if item is not None
         }
 
     def delete_ids(self, ids: Iterable[str]) -> int:
@@ -154,7 +156,7 @@ class UpstashVectorStore(VectorStoreProtocol):
             )
             resp.raise_for_status()
             fetched = resp.json().get("result") or []
-            for chunk_id, item in zip(batch, fetched):
+            for chunk_id, item in zip(batch, fetched, strict=False):
                 if item is None:
                     continue
                 value = (item.get("metadata") or {}).get("content_hash")
@@ -212,7 +214,7 @@ class UpstashVectorStore(VectorStoreProtocol):
             batch_docs = documents[start : start + batch_size]
             batch_vecs = vectors[start : start + batch_size]
             items: list[dict[str, Any]] = []
-            for doc, vec in zip(batch_docs, batch_vecs):
+            for doc, vec in zip(batch_docs, batch_vecs, strict=False):
                 metadata: dict[str, Any] = {
                     "chunk_id": doc.chunk_id,
                     "page_id": doc.page_id,

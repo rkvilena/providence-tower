@@ -1,19 +1,18 @@
 from __future__ import annotations
 
+import pytest
+
 from core.env import settings
 from core.rag.planner import (
     LlmPlanner,
     ManualPlanner,
     PlannerNode,
-    collapse_to_noun_phrase,
     classify_complexity,
+    collapse_to_noun_phrase,
     dedupe_queries,
     extract_entities,
 )
 from core.rag.schema import HistoryTurn, PlannerState, RagState
-
-
-import pytest
 
 
 @pytest.fixture(autouse=True)
