@@ -99,30 +99,7 @@ class RagService:
                 state.add_trace(f"Failed to load session history: {exc}")
 
         rag = self._ensure_rag()
-        result = rag.run(state)
-
-        # Persist Q&A turn after successful completion
-        if self._history_store is not None:
-            response_text = (result.thinker_state.response or "").strip()
-            question_text = (result.user_query or "").strip()
-            if question_text and response_text:
-                try:
-                    self._history_store.append_turn(
-                        result.session_id,
-                        question=question_text,
-                        answer=response_text,
-                        history_window=settings.RAG_HISTORY_WINDOW,
-                        ttl_seconds=settings.RAG_SESSION_TTL_SECONDS,
-                    )
-                    result.history = self._history_store.load_history(result.session_id)
-                    result.add_trace(
-                        f"Persisted session history turns={len(result.history)}."
-                    )
-                except Exception as exc:
-                    LOGGER.warning("Failed to persist session history: %s", exc)
-                    result.add_trace(f"Failed to persist session history: {exc}")
-
-        return result
+        return rag.run(state)
 
     def stream_rag(
         self, query: str, session_id: str | None = None
@@ -239,28 +216,6 @@ class RagService:
                         data={"session_id": sid, "phase": "context"},
                     )
 
-            if self._history_store is not None:
-                response_text = (state.thinker_state.response or "").strip()
-                question_text = (state.user_query or "").strip()
-                if question_text and response_text:
-                    try:
-                        self._history_store.append_turn(
-                            state.session_id,
-                            question=question_text,
-                            answer=response_text,
-                            history_window=settings.RAG_HISTORY_WINDOW,
-                            ttl_seconds=settings.RAG_SESSION_TTL_SECONDS,
-                        )
-                        state.history = self._history_store.load_history(
-                            state.session_id
-                        )
-                        state.add_trace(
-                            f"Persisted session history turns={len(state.history)}."
-                        )
-                    except Exception as exc:
-                        LOGGER.warning("Failed to persist session history: %s", exc)
-                        state.add_trace(f"Failed to persist session history: {exc}")
-
             yield RagStreamEvent(
                 event="final_answer",
                 data=build_chat_response(state).model_dump(),
@@ -309,7 +264,12 @@ class RagService:
     def _init_rag(self) -> None:
         if self._vector_store is None:
             self._vector_store = create_vector_store()
-        self._rag = RagGraph(vector_store=self._vector_store)
+        self._rag = RagGraph(
+            vector_store=self._vector_store,
+            history_store=self._history_store,
+            history_window=settings.RAG_HISTORY_WINDOW,
+            ttl_seconds=settings.RAG_SESSION_TTL_SECONDS,
+        )
 
     def _ensure_rag(self) -> RagGraph:
         if self._rag is None:

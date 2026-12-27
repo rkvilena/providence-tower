@@ -8,6 +8,7 @@ from langgraph.graph import END, START, StateGraph
 
 from core.rag.context import ContextNode
 from core.rag.fetcher import FetcherNode
+from core.rag.history import RedisHistoryStore
 from core.rag.planner import PlannerNode
 from core.rag.schema import GraphState, RagState
 from core.rag.thinker import ThinkerNode
@@ -15,11 +16,22 @@ from core.vector_store.protocol import VectorStoreProtocol
 
 
 class RagGraph:
-    def __init__(self, vector_store: VectorStoreProtocol) -> None:
+    def __init__(
+        self,
+        vector_store: VectorStoreProtocol,
+        *,
+        history_store: RedisHistoryStore | None = None,
+        history_window: int | None = None,
+        ttl_seconds: int | None = None,
+    ) -> None:
         self.planner = PlannerNode()
         self.fetcher = FetcherNode(vector_store=vector_store)
         self.thinker = ThinkerNode()
-        self.context = ContextNode()
+        self.context = ContextNode(
+            history_store=history_store,
+            history_window=history_window,
+            ttl_seconds=ttl_seconds,
+        )
         self.graph = self._build()
 
     def run(self, state: RagState) -> RagState:
