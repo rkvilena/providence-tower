@@ -26,9 +26,7 @@ class ContextNode:
             else settings.RAG_HISTORY_WINDOW
         )
         self.ttl_seconds = (
-            ttl_seconds
-            if ttl_seconds is not None
-            else settings.RAG_SESSION_TTL_SECONDS
+            ttl_seconds if ttl_seconds is not None else settings.RAG_SESSION_TTL_SECONDS
         )
 
     def run(self, state: RagState) -> RagState:

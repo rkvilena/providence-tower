@@ -316,8 +316,8 @@ def test_context_node_load_failure_is_fail_soft() -> None:
     assert result is state
     assert len(store.append_calls) == 1
     assert result.history == []
-    assert "Failed to persist session history: redis load down" in (
-        result.debug_trace[-1]
+    assert (
+        "Failed to persist session history: redis load down" in (result.debug_trace[-1])
     )
 
 
@@ -364,7 +364,9 @@ def test_rag_graph_stream_context_state_has_refreshed_history(monkeypatch) -> No
 
     assert [name for name, _ in updates] == ["planner", "fetcher", "thinker", "context"]
     context_state = updates[-1][1]
-    assert context_state.history == [HistoryTurn(q="Who is Adol?", a="Adol is the hero.")]
+    assert context_state.history == [
+        HistoryTurn(q="Who is Adol?", a="Adol is the hero.")
+    ]
     assert len(store.append_calls) == 1
 
 
@@ -413,7 +415,10 @@ def test_run_rag_persists_once_and_returns_refreshed_history(monkeypatch) -> Non
             "ttl_seconds": 321,
         }
     ]
-    assert result.history == [prior, HistoryTurn(q="Who is Adol?", a="Adol is the hero.")]
+    assert result.history == [
+        prior,
+        HistoryTurn(q="Who is Adol?", a="Adol is the hero."),
+    ]
     assert result.thinker_state.response == "Adol is the hero."
     assert "Persisted session history turns=2." in result.debug_trace[-1]
 
