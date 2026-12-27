@@ -4,6 +4,9 @@ import json
 
 import pytest
 
+from core.api.schemas import build_chat_response
+from core.api.service import RagService
+from core.env import settings
 from core.rag import rag_graph as rag_graph_module
 from core.rag.context import ContextNode
 from core.rag.history import RedisHistoryStore
@@ -15,6 +18,17 @@ from core.rag.schema import (
     RagState,
     ThinkerState,
 )
+
+_RESPONSE_KEYS = {
+    "session_id",
+    "response",
+    "sufficient",
+    "used_chunk_ids",
+    "debug_trace",
+    "node_latencies_ms",
+    "planner",
+    "chunk_count",
+}
 
 
 class _FakePipeline:
@@ -352,3 +366,157 @@ def test_rag_graph_stream_context_state_has_refreshed_history(monkeypatch) -> No
     context_state = updates[-1][1]
     assert context_state.history == [HistoryTurn(q="Who is Adol?", a="Adol is the hero.")]
     assert len(store.append_calls) == 1
+
+
+# ---- RagService flows ------------------------------------------------------
+
+
+def _make_service(
+    monkeypatch,
+    *,
+    store: _FakeHistoryStore | None,
+    answer: str = "Adol is the hero.",
+    window: int = 7,
+    ttl_seconds: int = 321,
+) -> RagService:
+    _install_stub_nodes(monkeypatch, answer=answer)
+    monkeypatch.setattr(settings, "RAG_HISTORY_WINDOW", window)
+    monkeypatch.setattr(settings, "RAG_SESSION_TTL_SECONDS", ttl_seconds)
+    service = RagService()
+    service._vector_store = object()
+    service._history_store = store
+    service._init_rag()
+    return service
+
+
+def _stream_events(service: RagService, *, query: str, session_id: str):
+    return [
+        (event.event, event.data)
+        for event in service.stream_rag(query=query, session_id=session_id)
+    ]
+
+
+def test_run_rag_persists_once_and_returns_refreshed_history(monkeypatch) -> None:
+    prior = HistoryTurn(q="Prior Q", a="Prior A")
+    store = _FakeHistoryStore(initial=[prior])
+    service = _make_service(monkeypatch, store=store, answer="Adol is the hero.")
+
+    result = service.run_rag(query="Who is Adol?", session_id="sess-1")
+
+    assert store.events == ["load", "append", "load"]
+    assert store.append_calls == [
+        {
+            "session_id": "sess-1",
+            "question": "Who is Adol?",
+            "answer": "Adol is the hero.",
+            "history_window": 7,
+            "ttl_seconds": 321,
+        }
+    ]
+    assert result.history == [prior, HistoryTurn(q="Who is Adol?", a="Adol is the hero.")]
+    assert result.thinker_state.response == "Adol is the hero."
+    assert "Persisted session history turns=2." in result.debug_trace[-1]
+
+    payload = build_chat_response(result).model_dump()
+    assert set(payload) == _RESPONSE_KEYS
+    assert payload["session_id"] == "sess-1"
+    assert payload["response"] == "Adol is the hero."
+    assert "Persisted session history turns=2." in payload["debug_trace"][-1]
+
+
+def test_stream_rag_persists_once_and_final_answer_has_refreshed_history(
+    monkeypatch,
+) -> None:
+    prior = HistoryTurn(q="Prior Q", a="Prior A")
+    store = _FakeHistoryStore(initial=[prior])
+    service = _make_service(monkeypatch, store=store, answer="Adol is the hero.")
+
+    events = _stream_events(service, query="Who is Adol?", session_id="sess-1")
+
+    assert store.events == ["load", "append", "load"]
+    assert store.append_calls == [
+        {
+            "session_id": "sess-1",
+            "question": "Who is Adol?",
+            "answer": "Adol is the hero.",
+            "history_window": 7,
+            "ttl_seconds": 321,
+        }
+    ]
+    names = [name for name, _ in events]
+    assert "answer_delta" in names
+    assert names[-2:] == ["final_answer", "pipeline_completed"]
+
+    final = dict(events)["final_answer"]
+    assert set(final) == _RESPONSE_KEYS
+    assert final["session_id"] == "sess-1"
+    assert final["response"] == "Adol is the hero."
+    assert "Persisted session history turns=2." in final["debug_trace"][-1]
+
+
+def test_run_rag_empty_turn_skips_append_and_returns_answer(monkeypatch) -> None:
+    store = _FakeHistoryStore()
+    service = _make_service(monkeypatch, store=store, answer="   ")
+
+    result = service.run_rag(query="Who is Adol?", session_id="sess-1")
+
+    assert store.append_calls == []
+    assert result.thinker_state.response == "   "
+    assert set(build_chat_response(result).model_dump()) == _RESPONSE_KEYS
+
+
+def test_stream_rag_empty_turn_skips_append_and_sends_final_answer(monkeypatch) -> None:
+    store = _FakeHistoryStore()
+    service = _make_service(monkeypatch, store=store, answer="")
+
+    events = _stream_events(service, query="   ", session_id="sess-1")
+
+    assert store.append_calls == []
+    final = dict(events)["final_answer"]
+    assert set(final) == _RESPONSE_KEYS
+    assert final["session_id"] == "sess-1"
+    assert final["response"] == ""
+
+
+def test_run_rag_without_history_store_delivers_response(monkeypatch) -> None:
+    service = _make_service(monkeypatch, store=None, answer="Adol is the hero.")
+
+    result = service.run_rag(query="Who is Adol?", session_id="sess-1")
+
+    assert result.history == []
+    assert result.thinker_state.response == "Adol is the hero."
+    assert set(build_chat_response(result).model_dump()) == _RESPONSE_KEYS
+
+
+def test_stream_rag_without_history_store_delivers_final_answer(monkeypatch) -> None:
+    service = _make_service(monkeypatch, store=None, answer="Adol is the hero.")
+
+    events = _stream_events(service, query="Who is Adol?", session_id="sess-1")
+
+    final = dict(events)["final_answer"]
+    assert set(final) == _RESPONSE_KEYS
+    assert final["response"] == "Adol is the hero."
+
+
+def test_run_rag_storage_failure_is_fail_soft(monkeypatch) -> None:
+    store = _FakeHistoryStore(fail_append=True)
+    service = _make_service(monkeypatch, store=store, answer="Adol is the hero.")
+
+    result = service.run_rag(query="Who is Adol?", session_id="sess-1")
+
+    assert len(store.append_calls) == 1
+    assert result.thinker_state.response == "Adol is the hero."
+    assert result.history == []
+    assert "Failed to persist session history: redis down" in result.debug_trace[-1]
+
+
+def test_stream_rag_storage_failure_is_fail_soft(monkeypatch) -> None:
+    store = _FakeHistoryStore(fail_append=True)
+    service = _make_service(monkeypatch, store=store, answer="Adol is the hero.")
+
+    events = _stream_events(service, query="Who is Adol?", session_id="sess-1")
+
+    assert len(store.append_calls) == 1
+    final = dict(events)["final_answer"]
+    assert final["response"] == "Adol is the hero."
+    assert "Failed to persist session history: redis down" in final["debug_trace"][-1]
