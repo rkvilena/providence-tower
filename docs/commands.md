@@ -229,6 +229,22 @@ uv run python -m test.benchmark_report --run-dir test/results/baseline
 uv run python -m test.benchmark_compare --baseline test/results/baseline --candidate test/results/candidate
 ```
 
+## RAG simulation (load baseline)
+
+Local load-test baseline for the real `/rag/chat` pipeline and Redis Stack, with the remote model providers replaced by a local HTTP mock. Normal runs need **no provider credentials** and make **no external model calls**. Prerequisites: a running Docker daemon and `k6` on `PATH`.
+
+```bash
+uv run python simulation/run_simulation.py
+```
+
+Flags: `--run-id`, `--vus`, `--duration`, `--results-dir` (default `data/simulation_results/<run-id>`), `--delay-profile`, and `--keep`. The entrypoint builds/starts the Compose stack, waits for Redis, seeds the fixture corpus, waits for API/mock readiness, runs the k6 baseline scenario, captures artifacts (`summary.json`, `report.md`, `inference-mock-stats.json`, `run.json`), and tears the stack down with its volumes on success, failure, or interruption unless `--keep` is set.
+
+Opt-in live-provider latency calibration for the mock delay profile (requires real provider credentials, low volume: default 3 queries, cap of 5, default output `data/simulation_results/delay_profile.json`):
+
+```bash
+uv run python simulation/calibrate.py --queries 3 --repeats 1 --output data/simulation_results/delay_profile.json
+```
+
 ## Formatting
 
 Lints and formats Python code with ruff (installed with the dev group). The lint rule set and target version are configured in `pyproject.toml`.

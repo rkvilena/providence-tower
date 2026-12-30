@@ -45,6 +45,7 @@ class Settings(BaseModel):
 
     CLOUDFLARE_ACCOUNT_ID: str | None
     CLOUDFLARE_AUTH_TOKEN: str | None
+    CLOUDFLARE_API_BASE: str | None
 
     REDIS_HOST: str
     REDIS_PORT: int
@@ -99,6 +100,7 @@ settings = Settings(
     OPENAI_BASE_URL=os.getenv("OPENAI_BASE_URL"),
     CLOUDFLARE_ACCOUNT_ID=os.getenv("CLOUDFLARE_ACCOUNT_ID"),
     CLOUDFLARE_AUTH_TOKEN=os.getenv("CLOUDFLARE_AUTH_TOKEN"),
+    CLOUDFLARE_API_BASE=os.getenv("CLOUDFLARE_API_BASE"),
     REDIS_HOST=os.getenv("REDIS_HOST", "127.0.0.1"),
     REDIS_PORT=_to_int(os.getenv("REDIS_PORT"), default=6379),
     REDIS_DB=_to_int(os.getenv("REDIS_DB"), default=0),

@@ -16,7 +16,7 @@ import requests
 
 from core.env import settings
 
-CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4/accounts"
+DEFAULT_CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4/accounts"
 CLOUDFLARE_EMBEDDING_MODEL_ID = "@cf/baai/bge-small-en-v1.5"
 CLOUDFLARE_RERANK_MODEL_ID = "@cf/baai/bge-reranker-base"
 EMBEDDING_DIMENSIONS = 384
@@ -82,6 +82,7 @@ class CloudflareWorkersAIClient:
         *,
         account_id: str | None = None,
         auth_token: str | None = None,
+        api_base: str | None = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         session: requests.Session | None = None,
     ) -> None:
@@ -91,6 +92,12 @@ class CloudflareWorkersAIClient:
         self._auth_token = (
             settings.CLOUDFLARE_AUTH_TOKEN if auth_token is None else auth_token
         )
+        configured_api_base = (
+            settings.CLOUDFLARE_API_BASE if api_base is None else api_base
+        )
+        self._api_base = (
+            configured_api_base or DEFAULT_CLOUDFLARE_API_BASE
+        ).rstrip("/")
         self._timeout = timeout
         # Credentials stay optional until a call is made so tests and non-RAG
         # startup paths never need a live Cloudflare connection.
@@ -202,7 +209,7 @@ class CloudflareWorkersAIClient:
             None if not self._auth_token else self._auth_token,
             "CLOUDFLARE_AUTH_TOKEN",
         )
-        url = f"{CLOUDFLARE_API_BASE}/{account_id}/ai/run/{model_id}"
+        url = f"{self._api_base}/{account_id}/ai/run/{model_id}"
 
         try:
             response = self._session.post(

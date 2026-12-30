@@ -1,0 +1,74 @@
+name: rag-resilience-simulation
+
+services:
+  redis-stack:
+    image: redis/redis-stack:latest
+    ports:
+      - "16379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  inference-mock:
+    build:
+      context: ..
+      dockerfile: simulation/mock/Dockerfile
+    ports:
+      - "18081:8080"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "18080:8080"
+    environment:
+      OPENAI_BASE_URL: http://inference-mock:8080/v1
+      OPENAI_API_KEY: simulation-openai-key
+      CLOUDFLARE_API_BASE: http://inference-mock:8080/client/v4/accounts
+      CLOUDFLARE_ACCOUNT_ID: simulation-account
+      CLOUDFLARE_AUTH_TOKEN: simulation-token
+      VECTOR_STORE_PROVIDER: redis_stack
+      REDIS_HOST: redis-stack
+      REDIS_PORT: 6379
+      PLANNER_AGENT: "true"
+      PLANNER_MODE: llm
+      PLANNER_MAX_QUERIES: "1"
+      RERANK_ENABLED: "true"
+      RERANK_TOP_K: "8"
+      THINKER_CACHE_ENABLED: "false"
+      # Raised so the load scenario can issue requests far faster than the
+      # portfolio default of 5 short-window / 30 long-window requests.
+      RATE_LIMIT_SHORT_MAX_REQUESTS: "5000"
+      # Raised alongside the short window so a long load run is never throttled.
+      RATE_LIMIT_LONG_MAX_REQUESTS: "50000"
+    depends_on:
+      redis-stack:
+        condition: service_healthy
+      inference-mock:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  redis-data:
