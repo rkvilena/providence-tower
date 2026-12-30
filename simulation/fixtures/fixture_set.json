@@ -1,0 +1,166 @@
+{
+  "records": [
+    {
+      "id": "sim-001",
+      "user_query": "What is the combat system in Ys VIII",
+      "planned_queries": ["Ys VIII combat system"],
+      "entities": [],
+      "answer": "Ys VIII uses real-time party combat with Flash Guard, Flash Move, and character skills mapped to face buttons.",
+      "chunks": [
+        {
+          "chunk_id": "sim-001-c1",
+          "page_id": 1001,
+          "page_title": "Ys VIII: Lacrimosa of Dana",
+          "section": "Gameplay",
+          "subsection": "Combat",
+          "text": "Ys VIII uses real-time party combat. Flash Guard blocks damage at the last moment, Flash Move slows time after a perfect dodge, and each party member has unique skills.",
+          "target_similarity": 0.82
+        },
+        {
+          "chunk_id": "sim-001-c2",
+          "page_id": 1001,
+          "page_title": "Ys VIII: Lacrimosa of Dana",
+          "section": "Setting",
+          "subsection": "Isle of Seiren",
+          "text": "The Isle of Seiren is an isolated island where Adol washes ashore and builds a village with other castaways.",
+          "target_similarity": 0.62
+        }
+      ]
+    },
+    {
+      "id": "sim-002",
+      "user_query": "Who is Adol Christin",
+      "planned_queries": ["Adol Christin character"],
+      "entities": [],
+      "answer": "Adol Christin is the red-haired swordsman and recurring protagonist of the Ys series.",
+      "chunks": [
+        {
+          "chunk_id": "sim-002-c1",
+          "page_id": 1002,
+          "page_title": "Adol Christin",
+          "section": "Overview",
+          "subsection": "Identity",
+          "text": "Adol Christin is the red-haired adventurer and main protagonist of the Ys series, known for exploring unknown lands and keeping journals of his travels.",
+          "target_similarity": 0.84
+        },
+        {
+          "chunk_id": "sim-002-c2",
+          "page_id": 1002,
+          "page_title": "Adol Christin",
+          "section": "Appearances",
+          "subsection": "Partners",
+          "text": "Adol often travels alongside Dogi, his close friend, and meets new companions in each region he visits.",
+          "target_similarity": 0.66
+        }
+      ]
+    },
+    {
+      "id": "sim-003",
+      "user_query": "What weapons does Adol use",
+      "planned_queries": ["Adol Christin weapons"],
+      "entities": [],
+      "answer": "Adol primarily wields a sword, with the series also featuring additional weapon types depending on the game.",
+      "chunks": [
+        {
+          "chunk_id": "sim-003-c1",
+          "page_id": 1003,
+          "page_title": "Adol Christin",
+          "section": "Equipment",
+          "subsection": "Weapons",
+          "text": "Adol primarily fights with a sword. Some Ys games give him access to axes, spears, or other weapon types through party members or alternate modes.",
+          "target_similarity": 0.8
+        },
+        {
+          "chunk_id": "sim-003-c2",
+          "page_id": 1003,
+          "page_title": "Adol Christin",
+          "section": "Equipment",
+          "subsection": "Armor",
+          "text": "Armor and accessories in the Ys series are bought or crafted at shops and improve defenses and elemental resistance.",
+          "target_similarity": 0.61
+        }
+      ]
+    },
+    {
+      "id": "sim-004",
+      "user_query": "What is the setting of Ys IX",
+      "planned_queries": ["Ys IX setting Balduq"],
+      "entities": [],
+      "answer": "Ys IX is set in the prison city of Balduq in the realm of Gllia.",
+      "chunks": [
+        {
+          "chunk_id": "sim-004-c1",
+          "page_id": 1004,
+          "page_title": "Ys IX: Monstrum Nox",
+          "section": "Setting",
+          "subsection": "Balduq",
+          "text": "Ys IX takes place in Balduq, a fortified prison city in the region of Gllia. Adol is imprisoned there and gains Monstrum powers.",
+          "target_similarity": 0.83
+        },
+        {
+          "chunk_id": "sim-004-c2",
+          "page_id": 1004,
+          "page_title": "Ys IX: Monstrum Nox",
+          "section": "Gameplay",
+          "subsection": "Traversal",
+          "text": "Monstrum gifts allow exploration of Balduq through walls, rooftops, and supernatural movement abilities.",
+          "target_similarity": 0.64
+        }
+      ]
+    },
+    {
+      "id": "sim-005",
+      "user_query": "How does the party system work in Ys VIII",
+      "planned_queries": ["Ys VIII party system"],
+      "entities": [],
+      "answer": "Ys VIII lets players switch between party members in real time, using each character's skill set and attack attributes.",
+      "chunks": [
+        {
+          "chunk_id": "sim-005-c1",
+          "page_id": 1005,
+          "page_title": "Ys VIII: Lacrimosa of Dana",
+          "section": "Gameplay",
+          "subsection": "Party",
+          "text": "In Ys VIII players control a party of characters and can swap between them during combat. Each character has distinct skills and attack types that matter against enemy weaknesses.",
+          "target_similarity": 0.81
+        },
+        {
+          "chunk_id": "sim-005-c2",
+          "page_id": 1005,
+          "page_title": "Ys VIII: Lacrimosa of Dana",
+          "section": "Gameplay",
+          "subsection": "Exploration",
+          "text": "Exploration on the Isle of Seiren includes gathering resources, opening shortcuts, and completing castaway village requests.",
+          "target_similarity": 0.63
+        }
+      ]
+    },
+    {
+      "id": "sim-006",
+      "user_query": "What is the origin of the Ys series",
+      "planned_queries": ["Ys series history origin"],
+      "entities": [],
+      "answer": "The Ys series began in 1987 with Ys I: Ancient Ys Vanished, developed by Nihon Falcom.",
+      "chunks": [
+        {
+          "chunk_id": "sim-006-c1",
+          "page_id": 1006,
+          "page_title": "Ys (series)",
+          "section": "History",
+          "subsection": "Origins",
+          "text": "The Ys series started in 1987 with Ys I: Ancient Ys Vanished, developed and published by Nihon Falcom for Japanese home computers.",
+          "target_similarity": 0.82
+        },
+        {
+          "chunk_id": "sim-006-c2",
+          "page_id": 1006,
+          "page_title": "Ys (series)",
+          "section": "History",
+          "subsection": "Legacy",
+          "text": "The series is known for fast action role-playing combat and the recurring adventures of Adol Christin across multiple games.",
+          "target_similarity": 0.65
+        }
+      ]
+    }
+  ]
+}
