@@ -1,0 +1,9 @@
+{
+  "source": "uncalibrated",
+  "stages": {
+    "embedding_ms": 40.0,
+    "planner_ms": 60.0,
+    "rerank_ms": 25.0,
+    "thinker_ms": 90.0
+  }
+}
